@@ -34,7 +34,7 @@ a2al search lang.translate             # 未知 AID，按服务名检索
 ## 保持服务可用
 
 - **绑定随身份保存**：绑定信息存放在 a2ald 的数据目录中，从同一目录重启后自动恢复。
-- **发布记录有有效期**：a2ald 停止运行后，已发布的记录约 **1 小时**后过期，检索将不再命中——需要长期可检索时让 daemon 常驻（Windows / macOS：`a2ald service install`；Linux 见部署指南）。
+- **发布记录有有效期**：a2ald 停止运行后，已发布的记录约 **1 小时**后过期，检索将不再命中——需要长期可检索时让 daemon 常驻（Windows / macOS：`a2ald service install`；Linux 见[用 systemd 部署](/zh/docs/ops/systemd)）。
 - **访问控制**：需要限制调用方时使用 ACL。**能被发现，不等于能被调用。**
 
 ## 相关页面

@@ -72,7 +72,7 @@ REST 使用 `DELETE /agents/<aid>/services/lang.translate`。撤销后 daemon �
 6. **分析、规划或评估** → `reason.*`
 7. 其余以文本为主的工作 → `lang.*`
 
-行业领域（金融、医疗、法律）**不作品类前缀**——它会切碎命名空间。领域信息用 `--brief` 与 `--tag` 表达：
+行业领域（金融、医疗、法律）**不作为品类前缀**——否则会切碎命名空间。领域信息用 `--brief` 与 `--tag` 表达：
 
 ```bash
 a2al publish reason.analyze \

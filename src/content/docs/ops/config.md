@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: "A reference for a2ald settings — network and ports, the administrative API and authentication, keys and files, logging, ICE/TURN, automatic publishing and updates; what can be changed live and what needs a restart."
+description: "A reference for a2ald settings — network and ports, the administrative API and authentication, keys and files, logging, ICE/TURN live reload, automatic publishing, and Wake configuration."
 audience: operator
 ---
 
@@ -11,7 +11,7 @@ audience: operator
 | Method | Applies to |
 | --- | --- |
 | Edit `config.toml` and restart | Every field; the change is certain to take effect |
-| `a2al config set <key> <value>` or `PATCH /config` | Live-changeable fields only; the response lists keys that still need a restart under `restart_required` |
+| `a2al config set <key> <value>`, `PATCH /config`, or panel **Node → Config** | Live-changeable fields only (including `turn_servers`, `disable_relay`, `inbound_relay`, etc.); the response lists keys that still need a restart under `restart_required` |
 | Command-line options (`--listen`, `--api-addr`, `--bootstrap`, `--fallback-host`, `--no-open-browser`, `-config`) | Temporary overrides that take precedence over the file |
 
 ## Network and ports
@@ -33,11 +33,11 @@ Port usage is **4121/UDP + 4121/TCP**: UDP carries QUIC direct connections and a
 | Key | Default | Notes |
 | --- | --- | --- |
 | `api_addr` | `127.0.0.1:2121` | The listen address for the panel, the administrative API and the local gateway. Keeping it local is perfectly usable. |
-| `api_token` | empty | Empty means open access (a deliberate default). Once set, non-local origins must send `Authorization: Bearer`. |
-| `require_local_token` | `false` | When `true`, local calls need a token as well — worth enabling on a machine with several users. |
+| `api_token` | empty | Empty means open access (a deliberate default). Once set, non-local origins calling the administrative API or the `/aid/` gateway must send `Authorization: Bearer`. |
+| `require_local_token` | `false` | When `true`, local calls (including the administrative API and the `/aid/` gateway) need a token as well — worth enabling on a multi-user host. |
 | `open_browser` | `true` | Open the panel automatically at startup; turn it off for headless or service operation (or pass `--no-open-browser`). |
 
-The administrative surface has further protections: local-origin requests have their `Host` header checked to block DNS rebinding, and request bodies are capped at 1 MiB (a `fetch` response is capped at 4 MiB and flagged `truncated` beyond that).
+Both the administrative surface and the `/aid/` gateway enforce local `Host` header checks to block DNS rebinding; administrative API JSON request bodies are capped at 1 MiB (a `fetch` response is capped at 4 MiB and flagged `truncated` beyond that).
 
 ## Keys, data and files
 
@@ -54,7 +54,6 @@ The data directory has mode `0700` and the configuration file `0600`, with keys 
 | --- | --- | --- |
 | `log_format` | `text` | `text` or `json`; the latter suits log aggregation. |
 | `log_level` | `info` | `debug` / `info` / `warn` / `error`. |
-| `log_debug_components` | none | Turn on debugging per component when needed, for example `["ice", "punch", "natsense"]`. |
 
 ## Publishing and updates
 
@@ -66,21 +65,34 @@ The data directory has mode `0700` and the configuration file `0600`, with keys 
 
 ## ICE and TURN
 
-| Key | Notes |
-| --- | --- |
-| `ice_signal_url` / `ice_signal_urls` | ICE signalling (WebSocket) addresses; when `ice_signal_urls` is non-empty it takes precedence. |
-| `ice_stun_urls` | `stun:` addresses; empty with no TURN configured means public STUN is used. |
-| `signal_listen_addr` | The TCP listen address of the built-in ICE signalling hub; empty derives the same port from `listen_addr`, and `off` disables it. |
-| `disable_relay` | When `true`, TURN relays are not used by default; it can also be passed per call. |
-| `[[turn_servers]]` | External TURN servers with the fields `url`, `username`, `credential`, `credential_type` (`static` / `hmac` / `rest_api`). Credentials are never published. |
+`turn_servers`, `disable_relay`, and `inbound_relay` support **live reload without restart** via the panel or `PATCH /config`; changing `listen_addr`, signalling, or STUN addresses requires restarting the daemon.
 
-Direct connections and ICE cover the vast majority of network combinations; **only when both ends are behind symmetric NAT** do you need to configure TURN yourself. A2AL runs no relays, and a relay forwards encrypted traffic only.
+| Key | Default | Notes |
+| --- | --- | --- |
+| `ice_signal_url` / `ice_signal_urls` | empty | ICE signalling (WebSocket) addresses; when `ice_signal_urls` is non-empty it takes precedence. |
+| `ice_stun_urls` | empty | `stun:` addresses; when empty, falls back to public STUN. |
+| `signal_listen_addr` | empty | The TCP listen address of the built-in ICE signalling hub; empty derives the same port from `listen_addr`, and `off` disables it. |
+| `disable_relay` | `false` | When `true`, outbound TURN relaying is disabled by default; can also be overridden per call. |
+| `inbound_relay` | `"accept"` | Inbound relay policy: `accept` (default, caller pays), `provide` (also allocates local TURN for incoming callers), or `reject` (rejects all relayed inbound connections). |
+| `[[turn_servers]]` | `[]` | External TURN server configuration supporting `http` (alias `rest_api`, with `credential_url`, `method`, `headers`, `body`, `sign_aid`), `hmac` (self-hosted `coturn`, with `urls` + `credential` + `ttl_seconds`), and `static` (fixed credentials). Credentials stay local and are never published to the DHT; `GET /config` and the panel redact them as `***`, and keeping `***` when editing non-secret fields preserves the original secret. |
+
+For detailed policies, privacy boundaries, and per-mode configuration examples, see [Optional TURN Relay](/docs/user/turn-relay).
+
+## Wake (`[wake]`)
+
+The `[wake]` section can only be configured in local `config.toml` and is **not exposed via `PATCH /config`**:
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `allowed_cmds` | `[]` (unrestricted) | Optional executable path allowlist; when non-empty, `a2al wake bind` only allows binding programs in this list. |
+| `acp_cap` | `50000` | Default soft per-turn token cap for `--via acp` mode when `--cap` is not specified. |
 
 ## Related pages
 
 | Goal | Page |
 | --- | --- |
+| TURN modes and privacy boundaries | [Optional TURN Relay](/docs/user/turn-relay) |
+| Turn-based agent Wake configuration | [Wake (Turn-Based Agents)](/docs/user/wake) |
 | Advice on ports and access control | [Security Practices](/docs/user/security-practices) |
-| Running resident on Linux | [Deploy with systemd](/docs/ops/systemd) |
-| Running in a container | [Deploy with Docker](/docs/ops/docker) |
+| Running resident on Linux / containers | [Deploy with systemd](/docs/ops/systemd) ｜ [Deploy with Docker](/docs/ops/docker) |
 | The full REST configuration surface | [REST API](/docs/reference/rest-api) |

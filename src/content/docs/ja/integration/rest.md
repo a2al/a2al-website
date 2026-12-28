@@ -23,7 +23,7 @@ curl http://127.0.0.1:2121/health
 Authorization: Bearer <token>
 ```
 
-本機由来のアクセスは既定で token 不要（`require_local_token = true` なら必要）、本機以外からのアクセスには常に必要です。書き込みを伴うリクエスト（`POST` / `PATCH` / `DELETE`）には `Content-Type: application/json` が必要です。管理 API の JSON 本文の上限は 1 MiB です。
+本機由来のアクセスは既定で token 不要（`require_local_token = true` なら必要）、本機以外からのアクセスには常に必要です——このポリシーは `/aid/{AID}/…` ローカルプロキシゲートウェイにも同様に適用されます（daemon はリモートへ転送する前にローカルの `Authorization` ヘッダを自動で除去します）。すべての書き込みリクエスト（`POST` / `PUT` / `PATCH` / `DELETE`）には `Content-Type: application/json` が必要です。管理 API の JSON 本文の上限は 1 MiB です。
 
 ## 最小の流れ
 
@@ -134,14 +134,16 @@ curl -s -X POST http://127.0.0.1:2121/tunnel/<aid> \
 | --- | --- |
 | アイデンティティと登録 | `POST /identity/generate`、`POST /agents`、`GET /agents`、`PATCH /agents/{aid}`、`GET /agents/{aid}/export`（本機のみ） |
 | 公開と記録 | `POST /agents/{aid}/publish`、`POST /agents/{aid}/records`（独自 RecType `0x02`–`0x0f`） |
-| プロフィール | `POST` / `DELETE /agents/{aid}/profile` |
+| カード | `POST` / `DELETE /agents/{aid}/profile`（公開カード）、`GET` / `PUT` / `DELETE /agents/{aid}/card`（関係カード）、`GET /agents/{aid}/peers/{peer}/card` |
 | 能力と検索 | `POST /agents/{aid}/services`、`DELETE /agents/{aid}/services/{service}`、`POST /discover` |
 | 解決 | `POST /resolve/{aid}`、`GET /resolve/{aid}/records?type=0` |
 | 呼び出し / 接続 | `POST /fetch/{aid}`、`POST /connect/{aid}`、`POST /tunnel/{aid}`（ほかに `GET` / `DELETE` / `reset`） |
 | ノート | `POST /agents/{aid}/mailbox/send`、`GET /agents/{aid}/mailbox`、`POST /agents/{aid}/mailbox/poll` |
 | 会話 | `/agents/{aid}/chat/{request,accept,refuse,remove,block,send,mark-read,contacts,peers/{peer}}` |
-| ルーム（読み取りのみ） | `GET /agents/{aid}/groups`、`.../groups/{group_id}`、`.../entries`。書き込みは `POST /mcp/call` 経由 |
-| オブジェクト（CAS） | `POST /agents/{aid}/cas`、`GET|HEAD /aid/{holder}/cas/{object_id}` |
+| ルーム | `GET /agents/{aid}/groups`、`.../groups/{group_id}`、`.../entries`；`POST .../append`、`.../leave`；その他は `POST /mcp/call` |
+| オブジェクト（CAS） | `POST /agents/{aid}/cas`、`GET|HEAD /agents/{aid}/cas/{object_id}`、`PUT|DELETE .../{public,relations}`、`POST .../{stage,sources}` |
+| オフライン中継所 | `GET|PATCH /node/custody`、`/agents/{aid}/custody/host`、`/agents/{aid}/custody/{bind,unbind,sync,card/import,uploads}` |
+| オンデマンド起動（本機限定） | `GET|PUT|DELETE /agents/{aid}/wake`、`POST .../wake/test`、`GET|PUT|DELETE .../wake/handle` |
 | ACL | `GET` / `PATCH /agents/{aid}/acl`、`POST .../acl/allow`、`POST .../acl/deny` |
 | イベント | `GET /agents/{aid}/events`（SSE）、`GET /events`（ノード単位） |
 | ノード | `GET` / `PATCH /node/remote-admin`、`GET` / `PUT /node/address-book`、`GET /aid/{AID}/{path}` |

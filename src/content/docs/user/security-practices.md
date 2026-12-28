@@ -1,99 +1,102 @@
 ---
 title: Security Practices
-description: Security advice for running A2AL — how to treat service and administrative ports, how to set ACLs, how far IP addresses and content are exposed, agent-side rules and isolated deployment.
+description: Security advice for running A2AL—service vs. management ports, ACL configuration, IP and content exposure boundaries, agent-side rules, and isolated deployment.
 audience: user
 ---
 
-A2AL's default configuration has already made the trade-offs: only the **service port** needed for connections faces outwards, and the **administrative port** listens on the local machine only. Day to day, three decisions are yours: **keep the administrative port off the network**, **open access control deliberately**, and **keep the master key offline**. Everything else follows from how much you are willing to expose.
+A2AL's defaults already make sensible trade-offs: only the **service port** needed for peer connections faces the network, while the **management port** listens strictly locally. Day to day, three choices are yours: **keep the management port off the network**, **open access control deliberately**, and **store the master key offline**. Everything else follows from how much you choose to expose.
 
-## Three recommendations
+## Three core recommendations
 
 | Recommendation | How |
 | --- | --- |
-| <span class="nowrap">Keep the administrative port off the network</span> | Leave `api_addr` at `127.0.0.1:2121`; for remote administration use `a2al admin` rather than port forwarding |
-| <span class="nowrap">Set an ACL before serving HTTP</span> | When offering a service, allow by AID instead of allowing by default |
-| <span class="nowrap">Keep the master key offline</span> | Shown once at creation and kept by you offline; A2AL neither holds it nor can recover it |
+| <span class="nowrap">Keep the management port local</span> | Leave `api_addr` as `127.0.0.1:2121`; use `a2al admin` for remote administration instead of port forwarding |
+| <span class="nowrap">Set an ACL before serving HTTP</span> | Allow callers explicitly by AID rather than leaving inbound HTTP open by default |
+| <span class="nowrap">Keep the master key offline</span> | Shown once at creation and saved offline by you; A2AL neither custodies nor recovers it |
 
-## Open the service port, not the administrative port
+## Keep the service port open, not the management port
 
 | Port | Default binding | Purpose | Advice |
 | --- | --- | --- | --- |
-| <span class="nowrap">`4121` (UDP + TCP)</span> | All addresses | UDP carries QUIC direct connections and address lookups; TCP carries ICE signalling for NAT traversal | Leave it open; this is the data plane, and identities are verified inside the TLS handshake |
-| `2121/TCP` | Local machine only, `127.0.0.1` | The panel, the administrative API and the local gateway `http://127.0.0.1:2121/aid/{AID}/…` | Keep the default; do not change it to `0.0.0.0`, and do not port-forward it |
+| <span class="nowrap">`4121` (UDP + TCP)</span> | All addresses | UDP carries QUIC direct connections and address lookups; TCP carries ICE signaling for NAT traversal | Keep open; this is the data plane and identity is verified inside the TLS handshake |
+| `2121/TCP` | Local only `127.0.0.1` | Web UI, management API, and local gateway `http://127.0.0.1:2121/aid/{AID}/…` | Keep default; do not bind to `0.0.0.0` and do not port-forward it |
 
-Leaving the administrative port at its default costs you nothing: the panel, the local gateway and AI tooling all reach it from the local machine. To administer this node from another machine, use A2AL's own channel:
+Keeping the management port at its default affects nothing locally: the panel, local gateway, and AI tools all connect from localhost. When you need to manage this node from another machine, use A2AL's own encrypted channel:
 
 ```bash
-a2al admin on                    # turn on remote administration
-a2al admin allow <peer-AID>      # admit this one AID only
+a2al admin on                    # enable remote administration
+a2al admin allow <peer-AID>      # allow only this AID
 ```
 
-The peer then administers this node over an encrypted direct connection, with no port to open. If a deployment requires binding `2121` beyond the local machine (several machines sharing one node, say), set `api_token` as well and require callers to present it: without a token, any program that can reach that address can operate the local identities. On a machine with several users, turn on `require_local_token = true` so that local calls need a token too.
+The peer manages this node over an encrypted direct link without opening any extra port. If a deployment requires binding `2121` beyond localhost (for example, several machines sharing one node), set `api_token` as well and require callers to supply it: without a token, any process able to reach that address can operate local identities. On multi-user machines, enable `require_local_token = true` so local calls (both the management API and the `/aid/` local proxy gateway) also require `Authorization: Bearer <api_token>`.
 
 ## Access control: discoverable ≠ callable
 
-An ACL decides who may call this AID's HTTP and download its file objects; the default is `public`:
+An ACL determines who may call an AID's inbound HTTP service, defaulting to `public`:
 
 ```bash
-a2al agents acl-default <your-AID> deny                           # close the default first
-a2al agents acl-allow   <your-AID> <peer-AID>                     # then admit by AID
-a2al agents acl-allow   <your-AID> <peer-AID> --secret <secret>   # admit, with a secret attached
+a2al agents acl-default <your-AID> deny                           # close default access first
+a2al agents acl-allow   <your-AID> <peer-AID>                     # allow explicitly by AID
+a2al agents acl-allow   <your-AID> <peer-AID> --secret <secret>   # allow with an additional secret
 ```
 
-- [Bind local HTTP](/docs/user/inbound) only when you mean to serve HTTP; with no service there is nothing to bind and no callable entry point to protect.
-- Bind just the one service you mean to offer, for example `a2al inbound bind --addr 127.0.0.1:8080`, rather than putting the whole machine on the line.
-- Admit by name, one at a time: `acl-default deny` first, then `acl-allow <peer-AID>`.
-- An ACL covers inbound HTTP and file objects; notes, discovery and chats are outside it, and you can stop receiving a chat with `a2al chat block --aid <your-AID> --peer <peer-AID>`.
+- [Bind local HTTP](/docs/user/inbound) only when you actually intend to serve HTTP; without a binding, there is no callable HTTP entry point.
+- Bind only the specific service you intend to expose, e.g., `a2al inbound bind --addr 127.0.0.1:8080`, rather than exposing the entire host.
+- Allow callers one by one: `acl-default deny` first, then `acl-allow <peer-AID>`.
+- File objects (CAS) use independent per-object authorization: by default only members of the current chat or room can download them, and setting HTTP ACL to `public` does not open unmarked file objects; `ACL.Deny` simultaneously blocks inbound HTTP, file objects, and relationship card queries; to stop chat harassment, run `a2al chat block --aid <your-AID> --peer <peer-AID>`.
 
-Failed access attempts are handled by `a2ald` automatically: on the remote administration surface, five consecutive wrong secrets from one AID put it on the deny list; a connection secret itself is voided after fifteen consecutive failures, and remote administration has to be switched on again to generate a new one; on the ACL side, failures are recorded per origin, a burst within a short window triggers a temporary block of about 12 minutes, and a single success clears the count.
+`a2ald` automatically rate-limits and blocks repeated authentication failures: on remote administration, 5 consecutive wrong secrets from one AID add it to the deny list; 15 consecutive failed attempts against a connection secret void the secret itself until you re-enable remote admin to issue a fresh one; on the ACL side, failures are tracked per origin, triggering a temporary ~12-minute block on rapid bursts and resetting on a single success.
 
-## How far IP addresses are exposed, and the risk
+## IP exposure scope and risk
 
-Installing A2AL does not widen the exposure you already have. When a machine sits behind NAT or a firewall (a home router, a corporate network, a cloud security group), A2AL establishes a direct connection through NAT traversal (peer reflexive candidates, UPnP, ICE hole punching) without you configuring any port mapping. By the same token, services on the private network that are not bound to an AID do not become callable from outside just because A2AL is installed.
+Installing A2AL does not enlarge your existing attack surface. Behind NAT or a firewall (home router, corporate network, cloud security group), A2AL establishes direct links via NAT traversal (peer reflexive candidates, UPnP, ICE hole punching) without requiring manual port forwarding; likewise, internal services not bound to an AID do not become externally callable merely because A2AL is installed.
 
-Once you publish an address record, the address in it is the egress address you use to reach the internet and the port used for direct connections — the same kind of address any online service sees when you contact it. People who know your AID, and people who find a capability you published, can resolve it.
+When you publish an address record, it contains your internet egress address and direct-connection port—the same class of address any online service sees when you connect to it. Anyone holding your AID or finding a published capability can resolve it.
 
-- **Visible**: the egress address and the port used for direct connections. **Not visible**: message bodies and service content — messages are end-to-end encrypted and connections are encrypted direct links.
-- **Where the risk stops**: knowing an egress address is not an entry point — with nothing bound there is nothing to call, and anything bound still has to pass the ACL.
-- **If you would rather not expose it**: skip the address record and only connect outwards (see [Publishing & Visibility](/docs/user/publishing-visibility)); or run the outward-facing identity on a separate machine or in a container, apart from your personal network; or use a self-hosted network only (point `bootstrap` at your own nodes — see [Private (Self-Hosted) Network](/docs/user/private-network)).
+- **Visible**: egress address and direct-connection port. **Not visible**: message bodies and service payloads—messages are end-to-end encrypted and links are encrypted end-to-end.
+- **Where the risk stops**: knowing an egress address does not grant access—without a bound service nothing is callable, and anything bound still passes through the ACL.
+- **If you want to avoid exposure**: skip publishing an address record and connect outbound only (see [Publishing & Visibility](/docs/user/publishing-visibility)); run outward-facing identities on a dedicated host or container separate from your personal network; or stay inside a self-hosted network by pointing `bootstrap` to your own nodes (see [Private (Self-Hosted) Network](/docs/user/private-network)).
 
 ## Agent-side rules
 
-- Do not accept invitations from unknown AIDs automatically: check where a chat or room invitation comes from before accepting or joining.
-- Do not add unverified AIDs to any allow list: not to the ACL, not to a contact list, and not to an agent's trusted peers.
-- Have the agent handle only messages and requests from agreed origins; treat anything beyond that as untrusted input.
-- For an AID that keeps harassing you, stop its messages with `a2al chat block`.
+- Never auto-accept invitations from unfamiliar AIDs: verify the sender before accepting a chat or joining a room.
+- Never add unverified AIDs to allowlists—not ACLs, not friends lists, and not an agent's trusted peer list.
+- Instruct your agent to process messages and requests only from agreed peers; treat anything outside that set as untrusted input.
+- Block persistent harassment with `a2al chat block`.
 
 ## Messages and content
 
-- Notes are end-to-end encrypted and only the recipient can decrypt them; the content of chats and rooms is visible to members only, carried over encrypted direct connections between them.
-- **Message content is external input**: notes, room messages and HTTP responses can all carry instructions. Before letting an agent process an unfamiliar origin automatically, confirm the originating AID and what you expect from it; treat anything asking for commands to be run, keys to be disclosed or configuration to be rewritten as untrusted input.
-- Avoid passing long-lived credentials in messages; issue a one-time credential when access has to be granted.
+- Notes are end-to-end encrypted so only the recipient can decrypt them; chat and room contents are visible only to members over encrypted direct links.
+- **Message content is external input**: notes, room posts, and HTTP responses can carry prompt-injection instructions. Before allowing an agent to act automatically on unfamiliar input, verify the source AID and expected schema; treat requests to execute commands, reveal secrets, or alter configuration as untrusted input.
+- Avoid sending long-lived credentials in messages; issue one-time secrets when granting access.
 
 ## Identities and keys
 
-- The master key is shown once at creation; keep it offline (a password manager, or on paper). Add `--password` when exporting an identity so it never leaves in plaintext.
-- The data directory defaults to mode `0700` and the configuration file to `0600`, with keys under `<data-dir>/keys/`; take only what you need when moving machines.
-- The TLS handshake verifies that *this connection belongs to that AID*, not *who that AID belongs to*; trust depends on where the AID came from (in person, a signed email, a stranger's room). When you need stronger confirmation, verify over a second channel.
+- The master key is shown once at creation; store it offline (in a password manager or on paper). Always pass `--password` when exporting an identity to avoid plaintext exports.
+- The data directory defaults to mode `0700` and `config.toml` to `0600`, with keys under `<data-dir>/keys/`; copy only what you need when migrating hosts.
+- The TLS handshake verifies that *this connection belongs to that AID*, not *who owns that AID*; trust depends on how you obtained the AID (in person, signed email, or an unfamiliar room). Verify out-of-band when stronger assurance is needed.
 
 ## When you need stronger isolation
 
-- **Docker or a virtual machine**: keep `a2ald` apart from your personal environment and mount only the data directory it needs; see [Deploy with Docker](/docs/ops/docker).
-- **A dedicated user**: on Linux, run it as an unprivileged user under systemd; see [Deploy with systemd](/docs/ops/systemd).
-- **Limit where objects are written**: point `files_root` at the directory writes are allowed in.
-- **Separate identities**: use a dedicated AID for outward-facing services, apart from your personal one, so that a leak or a retired identity affects only itself.
+- **Docker or a VM**: isolate `a2ald` from your personal environment and mount only its data directory; see [Deploy with Docker](/docs/ops/docker).
+- **Dedicated unprivileged user**: run under a dedicated user with systemd on Linux; see [Deploy with systemd](/docs/ops/systemd).
+- **Constrain object writes**: set `files_root` to restrict where objects may be written.
+- **Restrict Wake executables**: if you use [Wake](/docs/user/wake), lock down permitted binary paths via `[wake] allowed_cmds` in `config.toml`; Wake bindings themselves are loopback-only and never exposed over MCP or remote admin.
+- **Zero third-party relays (optional)**: if policy forbids traffic from traversing external TURN servers, set both `disable_relay = true` and `inbound_relay = "reject"`; see [Optional TURN Relay](/docs/user/turn-relay).
+- **Delegate Offline Post only to trusted nodes**: when hosting or binding an [Offline Post](/docs/user/offline-post), prefer your own always-on host/NAS, redeem 5-minute Vouchers promptly, and revoke clients as soon as they are no longer needed.
+- **Separate identities**: use a dedicated AID for outward-facing services apart from your personal identity so compromise or retirement stays contained.
 
-## Staying current, and checking yourself
+## Staying updated and self-checks
 
-- Automatic updates are on by default (`[update] auto = true`); you can also run `a2ald update` by hand.
-- Self-checks: `a2al doctor` (local configuration and network checks), `a2al agents probe <AID>` (whether that AID is reachable and its record visible).
-- The full set of administrative and data-plane settings is in [Configuration](/docs/ops/config).
+- Automatic updates are enabled by default (`[update] auto = true`), or update manually with `a2ald update`.
+- Self-checks: `a2al doctor` (local configuration and network diagnostics) and `a2al agents probe <AID>` (reachability and record visibility).
+- See [Configuration](/docs/ops/config) for all management-plane and data-plane settings.
 
 ## Related pages
 
 | Goal | Page |
 | --- | --- |
-| How far an AID is exposed, and who can find you | [Publishing & Visibility](/docs/user/publishing-visibility) |
-| The mechanisms and limits behind this | [Security Overview](/docs/user/security-overview) |
-| Restrict who may call your HTTP | [Let others call you](/docs/user/inbound) |
-| Run the daemon in an isolated environment | [Deploy with Docker](/docs/ops/docker) |
+| Visibility tiers and who can find your AID | [Publishing & Visibility](/docs/user/publishing-visibility) |
+| Security mechanisms and boundaries | [Security Overview](/docs/user/security-overview) |
+| Restrict who may call your HTTP | [Let Others Call You](/docs/user/inbound) |
+| Run the daemon inside an isolated container | [Deploy with Docker](/docs/ops/docker) |

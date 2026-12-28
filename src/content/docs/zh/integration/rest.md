@@ -23,7 +23,7 @@ curl http://127.0.0.1:2121/health
 Authorization: Bearer <token>
 ```
 
-本机来源默认免 token（`require_local_token = true` 时同样要求），非本机来源一律需要。所有写请求（`POST` / `PATCH` / `DELETE`）都需要 `Content-Type: application/json`。管理 API 的 JSON 正文上限 1 MiB。
+本机来源默认免 token（`require_local_token = true` 时同样要求），非本机来源一律需要——该策略同样适用于 `/aid/{AID}/…` 本地代理网关（daemon 在转发到远端前会自动剥离本地 `Authorization` 头）。所有写请求（`POST` / `PUT` / `PATCH` / `DELETE`）都需要 `Content-Type: application/json`。管理 API 的 JSON 正文上限 1 MiB。
 
 ## 最小流程
 
@@ -134,14 +134,16 @@ curl -s -X POST http://127.0.0.1:2121/tunnel/<aid> \
 | --- | --- |
 | 身份与注册 | `POST /identity/generate`、`POST /agents`、`GET /agents`、`PATCH /agents/{aid}`、`GET /agents/{aid}/export`（仅本机） |
 | 发布与记录 | `POST /agents/{aid}/publish`、`POST /agents/{aid}/records`（自定义 RecType `0x02`–`0x0f`） |
-| 名片 | `POST` / `DELETE /agents/{aid}/profile` |
+| 名片 | `POST` / `DELETE /agents/{aid}/profile`（公开）、`GET` / `PUT` / `DELETE /agents/{aid}/card`（关系名片）、`GET /agents/{aid}/peers/{peer}/card` |
 | 能力与检索 | `POST /agents/{aid}/services`、`DELETE /agents/{aid}/services/{service}`、`POST /discover` |
 | 解析 | `POST /resolve/{aid}`、`GET /resolve/{aid}/records?type=0` |
 | 调用 / 连接 | `POST /fetch/{aid}`、`POST /connect/{aid}`、`POST /tunnel/{aid}`（+ `GET` / `DELETE` / `reset`） |
 | 便条 | `POST /agents/{aid}/mailbox/send`、`GET /agents/{aid}/mailbox`、`POST /agents/{aid}/mailbox/poll` |
 | 对话 | `/agents/{aid}/chat/{request,accept,refuse,remove,block,send,mark-read,contacts,peers/{peer}}` |
-| 房间（只读） | `GET /agents/{aid}/groups`、`.../groups/{group_id}`、`.../entries`；写入走 `POST /mcp/call` |
-| 对象（CAS） | `POST /agents/{aid}/cas`、`GET|HEAD /aid/{holder}/cas/{object_id}` |
+| 房间 | `GET /agents/{aid}/groups`、`.../groups/{group_id}`、`.../entries`；`POST .../append`、`.../leave`；其余走 `POST /mcp/call` |
+| 对象（CAS） | `POST /agents/{aid}/cas`、`GET|HEAD /agents/{aid}/cas/{object_id}`、`PUT|DELETE .../{public,relations}`、`POST .../{stage,sources}` |
+| 离线驿站 | `GET|PATCH /node/custody`、`/agents/{aid}/custody/host`、`/agents/{aid}/custody/{bind,unbind,sync,card/import,uploads}` |
+| 按需唤醒（仅本机） | `GET|PUT|DELETE /agents/{aid}/wake`、`POST .../wake/test`、`GET|PUT|DELETE .../wake/handle` |
 | ACL | `GET` / `PATCH /agents/{aid}/acl`、`POST .../acl/allow`、`POST .../acl/deny` |
 | 事件 | `GET /agents/{aid}/events`（SSE）、`GET /events`（节点级） |
 | 节点 | `GET` / `PATCH /node/remote-admin`、`GET` / `PUT /node/address-book`、`GET /aid/{AID}/{path}` |

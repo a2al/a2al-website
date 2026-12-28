@@ -109,11 +109,12 @@ For the Linux systemd and container approaches, see [Deploy with systemd](/docs/
 
 | Group | Tools |
 | --- | --- |
-| `a2al_*` | Identity generation, registration, publishing, resolve, search, calls, tunnels, notes, events, status, `a2al_agent_probe` |
-| `chat_*` | `request` / `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
-| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` / `sync` |
+| `a2al_*` | Identity generation, registration, publishing, resolve, search, calls, tunnels, notes, events, status, `a2al_agent_probe`, `a2al_wake_handle` |
+| `chat_*` | `request` (accepts a bare AID or an `a2al://` Agent Card URI) / `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
+| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` |
+| `custody_*` | `custody_list` / `custody_sync` / `custody_card_import` (read-only Offline Post queries, sync, and importing peer Agent Card routes) |
 
-MCP does not cover ACLs, remote administration, the address book or profiles — those go through the CLI or REST. For the parameter tables, see [REST API · MCP tools](/docs/reference/rest-api).
+Administrative operations — including ACLs, remote administration, the address book, public/relation Agent Cards, Wake bindings, and Offline Post hosting toggles or bind/unbind — are intentionally not exposed to MCP; manage them through the local CLI, REST, or the Web UI. For the parameter tables, see [REST API · MCP tools](/docs/reference/rest-api).
 
 ## Related pages
 

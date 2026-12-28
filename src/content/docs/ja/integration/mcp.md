@@ -109,11 +109,12 @@ Linux の systemd とコンテナの方法は、[systemd での運用](/ja/docs/
 
 | グループ | ツール |
 | --- | --- |
-| `a2al_*` | アイデンティティの生成、登録、公開、解決、検索、呼び出し、トンネル、ノート、イベント、状態、`a2al_agent_probe` |
-| `chat_*` | `request` / `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
-| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` / `sync` |
+| `a2al_*` | アイデンティティの生成、登録、公開、解決、検索、呼び出し、トンネル、ノート、イベント、状態、`a2al_agent_probe`、`a2al_wake_handle` |
+| `chat_*` | `request`（生の AID または `a2al://` カード URI に対応）/ `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
+| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` |
+| `custody_*` | `custody_list` / `custody_sync` / `custody_card_import`（オフライン中継所の読み取り専用参照、同期、および相手カードルートのインポート） |
 
-MCP は ACL、リモート管理、アドレス帳、プロフィールのインターフェースを提供しません。これらは CLI か REST を使います。引数の一覧は [REST API · MCP ツール](/ja/docs/reference/rest-api)にあります。
+管理面の操作——ACL、リモート管理、アドレス帳、公開カード／関係カード、Wake バインド、およびオフライン中継所のホスト切替やバインド／解除——は意図的に MCP へ公開していません。ローカルの CLI、REST、または Web パネルから管理してください。引数の一覧は [REST API · MCP ツール](/ja/docs/reference/rest-api)にあります。
 
 ## 関連ページ
 

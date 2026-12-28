@@ -49,6 +49,7 @@ go test -vet=off -count=1 -run TestConnPool ./daemon/...   # 单包单用例
 | `identity/` | 委托证明、Ethereum / Paralism 辅助 |
 | `crypto/` | KeyStore、Ed25519、AES-GCM、地址派生 |
 | `chat/` `group/` | 一对一对话与房间的存储、追加、同步、对象 |
+| `custody/` | 离线驿站（Offline Post）盲托管与加密暂存 |
 | `natsense/` `signaling/` | NAT 类型探测、UPnP；ICE 信令 |
 | `transport/` | UDP mux 与双栈绑定 |
 

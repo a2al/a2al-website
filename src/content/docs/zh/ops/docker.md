@@ -16,7 +16,7 @@ audience: operator
 
 ## 构建镜像
 
-镜像只包含发行版二进制与最小运行时。把 `<版本>` 换成一个具体版本号（例如 `0.3.3`），或改指向 `latest`：
+镜像只包含发行版二进制与最小运行时。把 `<版本>` 换成一个具体版本号（例如 `0.3.6`），或改指向 `latest`：
 
 ```dockerfile
 FROM debian:bookworm-slim
@@ -34,7 +34,7 @@ VOLUME /var/lib/a2al
 # QUIC 直连 / 地址查询（UDP）与 ICE 信令（TCP）
 EXPOSE 4121/udp 4121/tcp
 
-ENTRYPOINT ["a2ald", "-data-dir", "/var/lib/a2al", "--no-open-browser"]
+ENTRYPOINT ["a2ald", "--data-dir", "/var/lib/a2al", "--no-open-browser"]
 ```
 
 ARM64 主机把 `linux_amd64` 换成 `linux_arm64`。也可以先把 `npm install -g a2ald` 装到镜像里，但直接用发行版压缩包体积更小、启动更可预测。
@@ -70,7 +70,7 @@ docker run -d --name a2ald \
   -p 127.0.0.1:2121:2121 \
   -v a2al-data:/var/lib/a2al \
   a2al \
-  -data-dir /var/lib/a2al --no-open-browser \
+  --data-dir /var/lib/a2al --no-open-browser \
   --api-addr 0.0.0.0:2121
 ```
 

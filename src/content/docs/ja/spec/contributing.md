@@ -49,6 +49,7 @@ go test -vet=off -count=1 -run TestConnPool ./daemon/...   # 単一パッケー�
 | `identity/` | 委任証明、Ethereum / Paralism の補助 |
 | `crypto/` | KeyStore、Ed25519、AES-GCM、アドレス導出 |
 | `chat/` `group/` | 一対一の対話とルームの保存・追記・同期・オブジェクト |
+| `custody/` | オフライン中継所（Offline Post）のブラインド保管と暗号化一時保管 |
 | `natsense/` `signaling/` | NAT 種別の検出、UPnP、ICE シグナリング |
 | `transport/` | UDP mux とデュアルスタックのバインディング |
 

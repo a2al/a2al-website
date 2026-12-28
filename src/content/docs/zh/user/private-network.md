@@ -15,7 +15,7 @@ audience: user
 **第一台机器（种子节点）**：
 
 ```bash
-a2ald --listen :4121 --data-dir /var/lib/a2al/node-a
+a2ald --listen :4121 --bootstrap 127.0.0.1:4121 --data-dir /var/lib/a2al/node-a
 ```
 
 记下它的可达地址，例如 `192.168.1.10`。
@@ -43,7 +43,7 @@ a2ald --bootstrap 192.168.1.10:4121 --data-dir /var/lib/a2al/node-b
 
 ```bash
 # 节点 A
-a2ald --data-dir ./node-a --listen :4121 --fallback-host 127.0.0.1
+a2ald --data-dir ./node-a --listen :4121 --bootstrap 127.0.0.1:4121 --fallback-host 127.0.0.1
 
 # 节点 B
 a2ald --data-dir ./node-b --listen :4122 --api-addr 127.0.0.1:2122 \

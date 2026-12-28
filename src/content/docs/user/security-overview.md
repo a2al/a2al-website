@@ -1,87 +1,88 @@
 ---
 title: Security Overview
-description: A2AL's security model — identity determined by a local key and connections that are point-to-point encrypted direct links, plus what it guarantees and what it does not promise.
+description: A2AL's security model—identity derived from local keys, point-to-point encrypted direct connections, and what guarantees A2AL provides versus what it does not promise.
 audience: user
 ---
 
-A2AL's identity and connections depend on no central service: **identity is determined by a local key, and a connection is an encrypted point-to-point link between the two ends**. The network layer only carries addressing — resolving an AID to its current endpoints and a capability name to an AID — and messages and files are not forwarded through it. What follows covers identity and keys, connections, messages and records, access control, and finally what A2AL does and does not promise.
+A2AL's identity and connections rely on no central service: **identity is determined by local keys, and connections are point-to-point encrypted direct links between the two ends**. The network layer handles addressing only—resolving an AID to current endpoints and a capability name to an AID—and never relays messages or files. Below we cover identities and keys, connections, messages and records, access control, and finally what A2AL guarantees and does not promise.
 
-This page describes mechanisms and limits; day-to-day advice (ports, ACLs, isolated deployment) is in [Security Practices](/docs/user/security-practices).
+This page explains mechanisms and boundaries; day-to-day operational advice (ports, ACLs, isolated deployment) is in [Security Practices](/docs/user/security-practices).
 
 ## Identities and keys
 
 | Item | Notes |
 | --- | --- |
-| AID | Derived from a locally generated Ed25519 key. No platform can issue, revoke or redirect it, and it stays the same across machines and networks |
-| Master key | Shown once, at creation, and kept by you; `a2ald` does not store it |
-| Day-to-day signing | The master key stays offline; routine records are signed by an operating user key together with a delegation proof |
-| Recovery | Restore the identity on a new machine from the master key and the AID is unchanged (in the panel, "add a new identity → from master private key"; or `a2al agents import`) |
+| AID | Derived from a locally generated Ed25519 key. No platform can issue, revoke, or reassign it; it stays unchanged across machines and networks |
+| Master key | Shown once at creation and stored by you; `a2ald` does not store it |
+| Everyday signing | The master key stays offline; routine records are signed by an operational key accompanied by a delegation proof |
+| Recovery | Restore the identity on a new machine using the master key with the exact same AID (in the panel, "Add Identity → Create from Master Key", or `a2al agents import`) |
 
-The master key *is* the identity: **lose it and it cannot be recovered; leak it and it can be impersonated.** A2AL neither holds keys nor can recover or revoke an AID on your behalf.
+The master key *is* the identity: **lose it and it cannot be recovered; leak it and it can be impersonated.** A2AL does not custody keys and cannot recover or revoke an AID on your behalf.
 
 ## Connections: point-to-point encrypted direct links
 
-1. resolve the AID to its current address record and collect candidate endpoints;
-2. dial the candidates concurrently (IPv6 first);
-3. the two sides complete **mutual TLS** with certificates derived from their own Ed25519 keys, so identity verification happens inside the handshake — with no CA, domain name or certificate distribution involved;
-4. if every direct attempt fails and the address record carries a signalling address, fall back to ICE over WebSocket.
+1. Resolve the AID to its current address record to obtain candidate endpoints;
+2. Dial candidate endpoints concurrently (IPv6 preferred);
+3. Both peers complete **mutual TLS** using certificates derived from their respective Ed25519 keys, with the server always verifying the delegation extension signature, validity window, and bound AID—authentication happens inside the handshake, with no CA, domain name, or certificate distribution;
+4. If all direct attempts fail and the address record carries a signaling address, fall back to ICE over WebSocket.
 
-NAT traversal is done by `a2ald` automatically (peer reflexive candidates, UPnP, ICE hole punching). **A2AL runs no relays**, and data flows between the two ends, encrypted. Only when both sides are behind symmetric NAT do you need a TURN server of your own; the credentials stay on your machine and are never published, and the relay forwards encrypted traffic only.
+NAT traversal is handled automatically by `a2ald` (peer reflexive candidates, UPnP, ICE hole punching). **A2AL runs no centralized relays by default**, so data flows encrypted directly between both peers; only when both ends sit behind symmetric NAT or a firewall blocks UDP do you need to configure your own external [TURN relay](/docs/user/turn-relay). Credentials stay strictly local and are never published, and traffic traversing TURN remains end-to-end QUIC mTLS 1.3 ciphertext—the relay cannot read or tamper with plaintext. If you require zero third-party forwarding, set both `disable_relay = true` and `inbound_relay = "reject"`.
 
 ## Messages and files
 
 | Shape | Encryption and visibility |
 | --- | --- |
-| <span class="nowrap">Notes (one-way asynchronous messages)</span> | End-to-end encrypted (X25519 + AES-GCM) so only the recipient can decrypt; the network holds the encrypted payload only, which expires after about 1 hour while uncollected |
-| <span class="nowrap">Chats (one to one)</span> | Invitation-based; history and read cursor are kept at each end, and content on the link travels over the encrypted connection between the two |
-| <span class="nowrap">Rooms (multi-party)</span> | Content is visible to members only, and members synchronise over encrypted direct connections; outside the member list there is no way to obtain the content |
-| <span class="nowrap">File objects</span> | Content-addressed and served by whoever holds them, with transfer over the same encrypted direct links |
+| <span class="nowrap">Notes (one-way asynchronous messages)</span> | End-to-end encrypted (X25519 + AES-GCM) so only the recipient can decrypt; the network holds only the encrypted payload, expiring after about 1 hour if uncollected |
+| <span class="nowrap">Chats (one-to-one)</span> | Invitation-based; history and read cursors live on each endpoint, and traffic travels over the encrypted link between them. When either side optionally binds an [Offline Post](/docs/user/offline-post), offline envelopes and file chunks are held in end-to-end encrypted blind custody so the Offline Post never sees plaintext |
+| <span class="nowrap">Rooms (multi-party)</span> | Content is visible only to members, synchronized over encrypted direct links between members; outsiders cannot retrieve content |
+| <span class="nowrap">File objects (CAS)</span> | Content-addressed, transferred over encrypted direct links, and verified with whole-file SHA-256. By default downloadable only by current chat/room members; individual small objects can explicitly be scoped `/public` (≤ 256 KiB) or `/relations` (≤ 2 MiB, friends and shared room members only) |
 
-Addresses, profiles and capability records on the network are all signed records: signatures, TTLs and signing authority are verified on write and on read, and none of them contain message bodies.
+Address, card, and capability records on the network are all signed records: signatures, TTLs, and signing authority are checked on write and read, and none contain message bodies.
 
 ## Records on the network
 
 | Record | Contents |
 | --- | --- |
-| Address record | Current endpoint candidates and NAT hints, used to point people who know your AID to where you are now |
-| Profile | Display name and brief, optional, so the other side recognises you |
-| Capability record | Capability name, display name, brief, protocols, tags, for lookup by capability |
+| Address record | Current endpoint candidates and NAT hints telling peers who know your AID where to reach you |
+| Agent Card | Optional name and brief so peers recognize you |
+| Capability record | Capability name, display name, brief, protocols, and tags for capability lookup |
 
-None of the three carries message bodies. How far you are exposed and who can find you is covered in [Publishing & Visibility](/docs/user/publishing-visibility).
+None of the three carries message bodies. How far you expose an AID and who can find you are covered in [Publishing & Visibility](/docs/user/publishing-visibility).
 
-## Access control
+## Access control and object authorization
 
-An access control list (ACL) decides who may call this AID's HTTP and download its file objects; the default is `public`:
+An access control list (ACL) governs who may call an AID's inbound HTTP service (`service_tcp`), defaulting to `public`:
 
 ```bash
-a2al agents acl-default <your-AID> deny          # switch the default to deny
-a2al agents acl-allow   <your-AID> <peer-AID>    # admit a named visitor
+a2al agents acl-default <your-AID> deny          # switch default to deny
+a2al agents acl-allow   <your-AID> <peer-AID>    # allow a specific visitor
 ```
 
-The ACL applies only to inbound HTTP and file objects for that AID; **notes, discovery and chats are not subject to it**. The panel keeps a separate contact list for chats, and the two are not interchangeable.
+- **Separate authorization for inbound HTTP vs. file objects**: ACL governs inbound HTTP, while `ACL.Deny` and join-secret IP locks also block file objects and relationship card lookups; however, **file objects require the requester to belong to the active chat or room that shared the object by default**—setting an identity's HTTP ACL to `public` or adding a peer to the allowlist does not automatically expose unmarked file objects.
+- **Notes, DHT, and chat envelopes** are not governed by the HTTP ACL; the panel maintains a separate chat friends list, and the two are independent.
 
-There is also a local gateway on `http://127.0.0.1:2121`, open to the local machine by default: on the machine running `a2ald`, any process that can reach that port can use the identities in it, and the administrative API can be protected with a token. On a multi-user machine, the permission boundary is the operating system's.
+The local management and gateway port `http://127.0.0.1:2121` is local-only by default: when `api_token` (for non-local requests) or `require_local_token = true` (including local requests) is enabled, both the management API and the `/aid/` proxy gateway enforce `Host` header DNS-rebinding checks and `Authorization: Bearer` authentication (stripping the local `Authorization` header before forwarding upstream). On multi-user hosts, the permission boundary is enforced by the operating system.
 
 ## What A2AL provides
 
-- **Verifiable identity that cannot be impersonated.** A connection verifies both sides inside the TLS handshake: a party without the private key for that AID cannot impersonate it, and a man in the middle cannot substitute the other end.
-- **Confidential content.** Messages are end-to-end encrypted, and service requests and files travel over the encrypted direct link between the two ends; the network layer never touches plaintext.
-- **No third party in the data path.** A2AL runs no relays, and data moves between the two ends; with a TURN server of your own, the relay forwards encrypted traffic only.
-- **Replaceable identity.** An AID carries no phone number, email address or legal name; generate a new one when you need a fresh identity, and the old records expire with their TTL, leaving no credential that links the two. See [Publishing & Visibility](/docs/user/publishing-visibility).
-- **Exposure you decide.** Address, profile and capability are published at three separate levels that can be narrowed or withdrawn at any time.
-- **Keys and data stay on your machine.** A2AL holds no keys, acts for no one, and keeps none of your data.
+- **Verifiable, unforgeable identity.** Mutual authentication happens inside the TLS handshake: no party without the AID's private key can impersonate it, and no man-in-the-middle can substitute the peer.
+- **Confidential content.** Messages are end-to-end encrypted, and service requests and files flow over encrypted direct links; the network layer never touches plaintext.
+- **No third party in the data path by default.** A2AL operates no centralized relays, so data flows directly between peers; even if you optionally configure your own TURN relay or delegate your own Offline Post, both see ciphertext only and never application plaintext.
+- **Replaceable identity.** An AID carries no phone number, email, or legal name; generate a fresh AID anytime and let old records expire with their TTL, leaving no credential linking the two.
+- **Exposure under your control.** Address, Agent Card, and capabilities publish across three tiers and can be narrowed or withdrawn anytime; see [Publishing & Visibility](/docs/user/publishing-visibility).
+- **Keys and data remain local.** A2AL does not custody keys, act on your behalf, or hold your data.
 
 ## What A2AL does not promise
 
-- **It is not a censorship-resistant network.** The network layer can see addressing data: the addresses you publish or query can be recorded by an operator, and so can the two addresses on either end of a connection; an address record includes your current IP and port.
-- **It does not audit content.** The network does not read message bodies or judge content on your behalf; whether to accept a given piece of content depends on how far you trust the sending AID, not on content scanning.
-- **It does not hold identities for you.** Keys and AIDs are yours, and A2AL cannot report them lost, freeze them or recover them.
+- **Not a censorship-resistant network.** Addressing metadata is visible at the network layer: addresses published or queried can be observed by operators, as can which two endpoints connect; address records include your current IP and port.
+- **No content auditing.** The network never reads message bodies or judges content on your behalf; deciding whether to trust content depends on trusting the sending AID, not content scanning.
+- **No identity custody.** Keys and AIDs belong solely to you; A2AL cannot suspend, freeze, or recover them.
 
 ## Related pages
 
 | Goal | Page |
 | --- | --- |
-| Day-to-day advice and self-checks | [Security Practices](/docs/user/security-practices) |
-| How far an AID is exposed, and who can find you | [Publishing & Visibility](/docs/user/publishing-visibility) |
-| How connections are established and how they traverse NAT | [Discover & Connect Agents](/docs/user/discover-connect) |
+| Day-to-day security advice and self-checks | [Security Practices](/docs/user/security-practices) |
+| Visibility tiers and who can find your AID | [Publishing & Visibility](/docs/user/publishing-visibility) |
+| How connections are established and traverse NAT | [Discover & Connect Agents](/docs/user/discover-connect) |
 | Restrict who may call your HTTP | [Let Others Call You](/docs/user/inbound) |

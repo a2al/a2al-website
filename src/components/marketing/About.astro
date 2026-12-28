@@ -14,11 +14,11 @@ const internalHref = (href: string) =>
   href.startsWith('/docs') ? docsPath(locale, href) : href
 ---
 
-<div class="relative pt-32 pb-32 px-6 overflow-hidden">
+<div class="relative pt-32 pb-20 px-6 overflow-hidden">
   <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-accent/5 rounded-full blur-[120px] pointer-events-none"></div>
 
   <div class="max-w-4xl mx-auto relative z-10">
-    <div class="text-center mb-32">
+    <div class="text-center mb-24">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border text-accent text-xs font-semibold tracking-widest uppercase mb-8">
         {tr.about.eyebrow}
       </div>
@@ -31,7 +31,7 @@ const internalHref = (href: string) =>
       </p>
     </div>
 
-    <div class="grid md:grid-cols-12 gap-12 md:gap-24 mb-32 items-start">
+    <div class="grid md:grid-cols-12 gap-12 md:gap-24 mb-24 items-start">
       <div class="md:col-span-4 md:sticky md:top-32">
         <h2 class="text-2xl font-semibold text-white tracking-tight">{tr.about.bottleneckTitle}</h2>
         <div class="w-10 h-1 bg-accent/50 mt-4 rounded-full"></div>
@@ -50,7 +50,7 @@ const internalHref = (href: string) =>
       </div>
     </div>
 
-    <div class="grid md:grid-cols-12 gap-12 md:gap-24 mb-32 items-start">
+    <div class="grid md:grid-cols-12 gap-12 md:gap-24 mb-24 items-start">
       <div class="md:col-span-4 md:sticky md:top-32">
         <h2 class="text-2xl font-semibold text-white tracking-tight">{tr.about.visionTitle}</h2>
         <div class="w-10 h-1 bg-accent/50 mt-4 rounded-full"></div>
@@ -61,8 +61,8 @@ const internalHref = (href: string) =>
       </div>
     </div>
 
-    <div class="mb-32">
-      <div class="text-center mb-16">
+    <div class="mb-24">
+      <div class="text-center mb-14">
         <h2 class="text-3xl font-semibold text-white tracking-tight">{tr.about.roadmapTitle}</h2>
       </div>
 
@@ -88,15 +88,15 @@ const internalHref = (href: string) =>
 
         <div class="card p-8 bg-background/50 border-dashed border-border hover:border-border/80 transition-colors">
           <div class="flex items-center gap-3 mb-8">
-            <div class="w-2.5 h-2.5 rounded-full border-2 border-text-secondary/40"></div>
+            <div class="w-2.5 h-2.5 rounded-full border-2 border-text-secondary/60"></div>
             <h3 class="text-white font-medium text-xl">{tr.about.plannedTitle}</h3>
           </div>
           <ul class="space-y-4">
             {
               tr.about.plannedItems.map((item) => (
-                <li class="flex items-start gap-3 text-text-secondary/60 text-sm">
+                <li class="flex items-start gap-3 text-text-secondary/85 text-sm">
                   <div class="w-5 h-5 flex items-center justify-center shrink-0">
-                    <div class="w-1.5 h-1.5 rounded-full bg-text-secondary/30"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-text-secondary/50"></div>
                   </div>
                   <span class="pt-0.5 leading-snug">{item}</span>
                 </li>
@@ -108,7 +108,7 @@ const internalHref = (href: string) =>
     </div>
 
     <!-- FAQ -->
-    <div class="mb-32">
+    <div class="mb-24">
       <div class="text-center mb-12">
         <h2 class="text-3xl font-semibold text-white tracking-tight">{tr.about.faqTitle}</h2>
       </div>

@@ -96,9 +96,24 @@ export default defineConfig({
               slug: 'docs/user/rooms',
             },
             {
+              label: 'Offline Post & Delegation',
+              translations: { 'zh-CN': '离线驿站与离线委托', ja: 'オフライン中継所とオフライン委託' },
+              slug: 'docs/user/offline-post',
+            },
+            {
+              label: 'Wake (Turn-Based Agents)',
+              translations: { 'zh-CN': '按需唤醒（回合制 agent）', ja: 'オンデマンド起動（ターン制エージェント）' },
+              slug: 'docs/user/wake',
+            },
+            {
               label: 'Tunnel',
               translations: { 'zh-CN': '持续连接', ja: '持続接続（SSH・データベース）' },
               slug: 'docs/user/tunnel',
+            },
+            {
+              label: 'Optional TURN Relay',
+              translations: { 'zh-CN': '可选 TURN 中继', ja: 'オプションの TURN リレー' },
+              slug: 'docs/user/turn-relay',
             },
             {
               label: 'Publish Service Capabilities',

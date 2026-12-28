@@ -15,7 +15,7 @@ audience: user
 **最初の1台（シードノード）**：
 
 ```bash
-a2ald --listen :4121 --data-dir /var/lib/a2al/node-a
+a2ald --listen :4121 --bootstrap 127.0.0.1:4121 --data-dir /var/lib/a2al/node-a
 ```
 
 到達可能なアドレスを控えておきます。たとえば `192.168.1.10` です。
@@ -43,7 +43,7 @@ a2ald --bootstrap 192.168.1.10:4121 --data-dir /var/lib/a2al/node-b
 
 ```bash
 # ノード A
-a2ald --data-dir ./node-a --listen :4121 --fallback-host 127.0.0.1
+a2ald --data-dir ./node-a --listen :4121 --bootstrap 127.0.0.1:4121 --fallback-host 127.0.0.1
 
 # ノード B
 a2ald --data-dir ./node-b --listen :4122 --api-addr 127.0.0.1:2122 \

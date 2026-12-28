@@ -109,11 +109,12 @@ Linux 的 systemd 与容器方式见[用 systemd 部署](/zh/docs/ops/systemd)�
 
 | 组 | 工具 |
 | --- | --- |
-| `a2al_*` | 身份生成、注册、发布、解析、检索、调用、隧道、便条、事件、状态、`a2al_agent_probe` |
-| `chat_*` | `request` / `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
-| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` / `sync` |
+| `a2al_*` | 身份生成、注册、发布、解析、检索、调用、隧道、便条、事件、状态、`a2al_agent_probe`、`a2al_wake_handle` |
+| `chat_*` | `request`（支持裸 AID 或 `a2al://` 名片 URI）/ `accept` / `refuse` / `remove` / `block` / `send` / `read` / `mark_read` / `contacts` |
+| `group_*` | `create` / `list` / `invite` / `join` / `append` / `read` / `head` / `members` / `mark_read` / `retract` / `get_link` / `object_*` |
+| `custody_*` | `custody_list` / `custody_sync` / `custody_card_import`（离线驿站只读、同步与导入对端名片路由） |
 
-MCP 不提供 ACL、远程管理、地址簿与名片接口——这些走 CLI 或 REST。参数表见 [REST API · MCP 工具](/zh/docs/reference/rest-api)。
+管理面操作——包括 ACL、远程管理、地址簿、公开/关系名片、Wake 绑定以及离线驿站托管开关与绑定/解绑——故意不向 MCP 暴露，请通过本地 CLI、REST 或 Web 面板管理。参数表见 [REST API · MCP 工具](/zh/docs/reference/rest-api)。
 
 ## 相关页面
 

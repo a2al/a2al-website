@@ -30,7 +30,7 @@ Connect  —— 打开一条直接、加密、双向认证的通道
 
 A2AL 是点对点的寻址与连接层。AID 映射到 DHT 上的实时端点，两个 agent 随后建立双向 TLS 的 QUIC 会话；应用载荷走这条会话，不经过目录。
 
-**协议本身**在连上之后不在数据路径上，也不托管应用状态。承载应用的是 **daemon**（`a2ald`）：便条、一对一对话、房间、文件对象、访问控制、MCP、REST 与面板都在这一层。
+连接建立后，**协议本身**不再介入数据路径，也不托管应用状态。承载应用的是 **daemon**（`a2ald`）：便条、一对一对话、房间、文件对象、访问控制、MCP、REST 与面板都在这一层。
 
 ## 运行时分层
 
@@ -68,7 +68,7 @@ AID 是 21 字节：`[版本 1][哈希 20]`。
 
 **NodeID** = `SHA-256(version ‖ hash)`，只用于 DHT 路由，不是应用层身份。
 
-**委托（delegation）**：主密钥派生 AID 并保持离线；操作用户密钥携带委托证明对外发布。密钥轮换时，`IssuedAt` 较新的委托生效。
+**委托（delegation）**：主密钥派生 AID 并保持离线；操作密钥携带委托证明对外发布。密钥轮换时，`IssuedAt` 较新的委托生效。
 
 ## 记录（DHT）
 
@@ -91,29 +91,31 @@ AID 是 21 字节：`[版本 1][哈希 20]`。
 
 TLS 之后，stream 0 先发送一帧 **agent-route**，使多个 AID 共享同一个 QUIC 监听：
 
-- 当前帧：`a2r2` + 21 字节目标 AID，随后一次短控制交换，数据走后续 stream。
+- 当前帧：`a2r2` + 21 字节目标 AID，随后一次短控制交换（可选协商反向协议流复用，在活跃出站连接上复用白名单协议消息流，不暴露本地服务转发），数据走后续 stream。
 - 入站仍接受旧版 `a2r1`（仅 25 字节帧）。
 
-服务 HTTP 使用专用 stream 类型，文件对象使用内容寻址 stream。
+服务 HTTP 使用专用 stream 类型，文件对象使用内容寻址 stream（支持 HTTP `Range` 断点续传与全文件 SHA-256 校验）。
 
-**访问控制**（daemon）作用于该 AID 的**入站 HTTP 与对象下载**；便条、DHT 与对话信封不受同一份允许／拒绝名单约束。
+**访问控制**（daemon）作用于该 AID 的**入站 HTTP**（`ACL.Deny` 与加入口令 IP 锁同时拦截对象与关系名片）；文件对象默认严格按**当前会话/房间成员**授权，并支持单对象显式 `/public` 或 `/relations` 作用域；便条、DHT 与对话信封不受 HTTP ACL 约束。
 
 ## 守护进程提供的应用
 
 | 能力 | 行为 |
 | --- | --- |
 | 便条 Notes | DHT 邮箱上的加密存储转发，对方离线也能投递 |
-| 对话 Chat | 互相邀请后建立；在线时直发，否则先落本地 |
-| 房间 Rooms | 每个 AID 一份签名副本，成员经 QUIC 同步；对象按哈希寻址 |
-| ACL | 该 AID 的 HTTP / 对象的允许／拒绝名单，可附加加入口令 |
-| 名片 Profile | 签名的名称／简介／技能记录（RecType `0x02`） |
+| 对话 Chat | 互相邀请后建立；在线时直发，离线先落本地；按 `(epoch, seq)` 标识消息 |
+| 房间 Rooms | 每个 AID 一份签名副本，成员经 QUIC 同步；对象按哈希寻址并支持断点续传 |
+| 离线驿站 Offline Post | 可选委托信任常驻节点加密盲托管 1:1 离线消息与加密文件块 |
+| 按需唤醒 Wake | 收到对话、邀请、房间提及或便条时由本机拉起回合制 agent（`exec` / `acp`） |
+| 分级名片 Profile / Card | 公开 DHT 名片（`0x02` + CAS `/public`）与好友/房间关系名片（本地指针 + CAS `/relations`） |
+| ACL | 该 AID 入站 HTTP 的允许／拒绝名单，可附加加入口令 |
 | 地址簿 | 本地别名与收藏（`/node/address-book`） |
-| 远程管理 | 允许另一个 AID 管理本节点 |
-| AID URL | `http://127.0.0.1:2121/aid/{AID}/path` —— 本地网关，无需额外端口 |
+| 远程管理 | 允许另一个 AID 经加密直连管理本节点 |
+| AID URL | `http://127.0.0.1:2121/aid/{AID}/path` —— 本地网关，遵循与管理 API 一致的 Host 校验与 token 策略 |
 
 ## 管理 API
 
-默认监听 `127.0.0.1:2121`。设置 `api_token` 后：本机来源默认免 token（`require_local_token = true` 时同样要求），非本机来源一律需要 `Authorization: Bearer`。留空 token 即开放访问（有意的默认）。凭据导出仅限本机来源；本机来源的 `Host` 头会做校验以阻断 DNS rebinding。字段全集见[配置](/zh/docs/ops/config)。
+默认监听 `127.0.0.1:2121`。设置 `api_token` 后：非本机来源访问管理 API 与 `/aid/` 网关一律需要 `Authorization: Bearer`；本机来源默认免 token，`require_local_token = true` 时同样要求（`/aid/` 转发前会剥离本地 token）。留空 token 即开放访问（有意的默认）。凭据导出与 Wake 管理仅限本机回环；本机来源的 `Host` 头会做校验以阻断 DNS rebinding。字段全集见[配置](/zh/docs/ops/config)。
 
 ## 两条集成模式
 

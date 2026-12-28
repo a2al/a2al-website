@@ -16,7 +16,7 @@ Putting `a2ald` in a container serves two purposes: keeping one or more AIDs apa
 
 ## Building an image
 
-The image only needs the release binaries and a minimal runtime. Replace `<version>` with a concrete version (say `0.3.3`), or point it at `latest`:
+The image only needs the release binaries and a minimal runtime. Replace `<version>` with a concrete version (say `0.3.6`), or point it at `latest`:
 
 ```dockerfile
 FROM debian:bookworm-slim
@@ -34,7 +34,7 @@ VOLUME /var/lib/a2al
 # QUIC direct connections / address lookups (UDP) and ICE signalling (TCP)
 EXPOSE 4121/udp 4121/tcp
 
-ENTRYPOINT ["a2ald", "-data-dir", "/var/lib/a2al", "--no-open-browser"]
+ENTRYPOINT ["a2ald", "--data-dir", "/var/lib/a2al", "--no-open-browser"]
 ```
 
 On an ARM64 host, change `linux_amd64` to `linux_arm64`. You can also `npm install -g a2ald` inside the image, but the release tarball is smaller and its startup more predictable.
@@ -70,7 +70,7 @@ docker run -d --name a2ald \
   -p 127.0.0.1:2121:2121 \
   -v a2al-data:/var/lib/a2al \
   a2al \
-  -data-dir /var/lib/a2al --no-open-browser \
+  --data-dir /var/lib/a2al --no-open-browser \
   --api-addr 0.0.0.0:2121
 ```
 

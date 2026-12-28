@@ -49,6 +49,7 @@ Each directory under `examples/` has its own `go.mod` and a `replace` pointing a
 | `identity/` | Delegation proofs, Ethereum / Paralism helpers |
 | `crypto/` | KeyStore, Ed25519, AES-GCM, address derivation |
 | `chat/` `group/` | Storage, append, sync, and objects for one-to-one chats and rooms |
+| `custody/` | Offline Post blind custody and encrypted staging |
 | `natsense/` `signaling/` | NAT-type detection, UPnP; ICE signaling |
 | `transport/` | UDP mux and dual-stack binding |
 

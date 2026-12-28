@@ -27,11 +27,16 @@ a2al agents probe <AID>        # 某个 AID 是否可达：TCP 连通 + DHT 记�
 
 > 记录过期不等于 AID 失效。AID 本身不过期，重新启动 daemon 后会再次出现。
 
-## 调用返回 `no inbound`（HTTP 503）
+## 调用返回 `no inbound`（HTTP 503）或 `HTTP 502`
 
-对方没有把 HTTP 绑定到该 AID。**这不是网络故障**：你与它之间的链路是通的，只是它没有可调用的 HTTP 入口。
+- **`no inbound`（HTTP 503）**：对方没有把 HTTP 绑定到该 AID。**这不是网络故障**：你与它之间的链路是通的，只是它没有可调用的 HTTP 入口。处理：改用[便条或对话](/zh/docs/user/messaging)联系对方；或请对方 `a2al inbound bind --addr host:port`。
+- **`HTTP 502`**：你与对方之间的网络链路同样是通的，但对方本机绑定的后端服务未启动或拒绝了连接。
 
-处理：改用[便条或对话](/zh/docs/user/messaging)联系对方；或请对方 `a2al inbound bind --addr host:port`。`a2al get` 不是探活手段。
+`a2al get` 不是探活手段；Discover 面板的连通测试会将 `503` 与 `502` 都明确标为“链路可达”并给出区分提示。
+
+## 调用 `/aid/…` 返回 `401 unauthorized`
+
+当节点配置了 `api_token`（非本机访问）或启用了 `require_local_token = true`（含本机访问）时，`/aid/{AID}/…` 本地代理网关与管理 API 执行相同的 Host 头校验和 Bearer Token 鉴权。请在请求头中带上 `Authorization: Bearer <api_token>`，daemon 会在转发到远端前自动剥离该本地令牌。
 
 ## 调用返回 `access denied`
 
@@ -51,7 +56,7 @@ a2al agents probe <AID>        # 某个 AID 是否可达：TCP 连通 + DHT 记�
 2. **宿主是否已重新加载**——多数宿主需要重启一次才能看到新工具；
 3. `a2ald mcp add` 不认识你的宿主时不会写入任何东西：用 `npx -y a2ald mcp print` 打印条目，按 [MCP 配置](/zh/docs/integration/mcp) 自行放置。
 
-工具出现后仍行为异常时，用 `a2al doctor` 或 `a2al_status` 确认「你在对哪台 daemon 说话」——常见原因是本机跑了不止一个节点。
+工具出现后若调用结果异常，用 `a2al doctor` 或 `a2al_status` 确认「你在对哪台 daemon 说话」——常见原因是本机跑了不止一个节点。
 
 ## 数据目录被占用
 
@@ -63,9 +68,9 @@ a2al agents probe <AID>        # 某个 AID 是否可达：TCP 连通 + DHT 记�
 
 | 检查 | 说明 |
 | --- | --- |
-| 是否已 `a2al note list` / `poll` | 便条需要收取；`list` 只看，`poll` 取走。不会自动弹出 |
+| 是否已 `a2al note list` / `poll` | 便条需要收取（`list` 只看不取，`poll` 取走），不会自动弹出 |
 | 是否超过时限 | 未被收取的便条约 **1 小时**后过期 |
-| 是否被上限挤掉 | 同一发送方最多 **4** 条未收取，收件箱合计约 **50** 条，超出后最早的被丢弃 |
+| 是否超出队列上限被覆盖 | 同一发送方最多 **4** 条未收取，收件箱合计约 **50** 条，超出后最早的被丢弃 |
 | 正文是否超长 | 约 **389 字节**；更长内容改发文件或房间消息 |
 
 经 MCP 时，工具结果出现 `pending.mailbox: N` 就是该先 `a2al_mailbox_list` 再 `a2al_mailbox_poll` 的信号；没有信号时不必每回合轮询。
@@ -84,15 +89,22 @@ a2al agents probe <AID>        # 某个 AID 是否可达：TCP 连通 + DHT 记�
 | 空闲后连接断开 | 默认空闲超时 **6 分钟**，用 `--idle-timeout` 调整（`-1` 表示不因空闲关闭） |
 | 端口已被占用 | 同一组（本地 AID、对方 AID、端口）会复用同一条隧道；需要第二条时指定不同的 `--local-port` |
 | 复用后卡住 | 复用前有一次约 8 秒探活，失败会自动重建；仍异常时 `a2al tunnel reset <id>` |
-| 提示 `relay_required` | 配置了 TURN 但被禁用，而直连失败；去掉 `disable_relay` 或按需配置 TURN |
+| 提示 `relay_required`（HTTP 412） | 直连失败，但配置了 `disable_relay` 或本次调用指定了 `direct_only=1`；按需放开中继或配置外部 [TURN](/zh/docs/user/turn-relay) |
+| 提示 `relay_quota_exceeded`（HTTP 402） | 外部 TURN 凭据网关报告配额用尽（不影响直连路径）；检查 TURN 供应商额度或更换凭据 |
 
 ## 管理端口 2121 被占用
 
 修改数据目录下 `config.toml` 的 `api_addr`（例如 `127.0.0.1:2122`），并同步更新 MCP 客户端 URL 与 CLI 的 `--api`。若同时跑第二个节点，`--listen` 也要改，不能只改 API 端口。
 
-## 从容器/嵌套环境访问宿主 daemon 报 `400 host header not allowed`
+## 从容器/嵌套环境访问宿主 daemon 报 `400 host header not allowed` 或 `--api` 参数报错
 
-这是本机来源的 `Host` 头校验在拦截（防 DNS rebinding），不是网络故障。让管理面监听容器可达地址（`--api-addr 0.0.0.0:2121`）并设置 `api_token`，从宿主侧携带 token 访问；见[用 Docker 部署](/zh/docs/ops/docker)。
+- **`400 host header not allowed`**：这是本机来源的 `Host` 头校验在拦截（防 DNS rebinding），不是网络故障。在容器内经本地 TCP 转发器以 `http://127.0.0.1:2121` 访问宿主 daemon，或让管理面监听容器可达地址（`--api-addr 0.0.0.0:2121`）并设置 `api_token` 后携令牌访问；见[用 Docker 部署](/zh/docs/ops/docker)。
+- **`first path segment in URL cannot contain colon`**：`a2al --api` 必须传完整 URL（含协议头），请写 `--api http://127.0.0.1:2121` 而非 `127.0.0.1:2121`。
+
+## 按需唤醒（Wake）或离线驿站未生效
+
+- **Wake 绑定返回 `403`**：`/agents/{aid}/wake*` 仅限本机回环管理，不能经远程管理或非本机来源调用；另检查 `config.toml` 的 `[wake] allowed_cmds` 是否拦截了目标命令。先跑 `a2al wake test` 与 `a2al wake status` 看最近一次执行的阶段与报错。
+- **离线消息仍停在 `local`**：确认通信双方至少有一方已绑定[离线驿站](/zh/docs/user/offline-post)（`a2al custody list`），且未对 `chat/send` 显式传入 `stage_blob: "never"`；新联系人建议直接用含路由提示的名片 URI（`a2al://<aid>?…`）发起好友请求，或执行 `a2al custody sync` 立即同步。
 
 ## 安装与启动
 

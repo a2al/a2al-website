@@ -44,10 +44,19 @@
   --sl-color-accent-low: #d8f5ed;
 }
 
-/* Sidebar active item: white text on subtle accent background for both themes */
-[aria-current='page'] {
+/* Sidebar active item: restrained accent tint + crisp left indicator */
+nav.sidebar a[aria-current='page'],
+.sidebar-content a[aria-current='page'] {
+  background-color: var(--sl-color-accent-low) !important;
   color: var(--sl-color-white) !important;
   font-weight: 600;
+  border-left: 3px solid var(--sl-color-accent);
+  padding-left: calc(0.5rem - 3px);
+}
+:root[data-theme='dark'] nav.sidebar a[aria-current='page'],
+:root[data-theme='dark'] .sidebar-content a[aria-current='page'] {
+  background-color: rgba(0, 212, 170, 0.14) !important;
+  color: #ffffff !important;
 }
 
 /* Keep short table labels from breaking mid-word (CJK wraps anywhere). */

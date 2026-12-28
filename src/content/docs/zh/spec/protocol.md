@@ -63,13 +63,13 @@ NodeID = SHA-256(版本字节 ‖ 20 字节哈希)   = 32 字节
 | --- | --- | --- |
 | `RecType` | `uint8` | `0x01` 端点、`0x10` 主题、`0x80` 邮箱、`0x02`–`0x0f` 自定义 |
 | `Address` | 21 字节 | 发布者 AID |
-| `Pubkey` | bytes | 签名公钥（可能是操作用户密钥） |
+| `Pubkey` | bytes | 签名公钥（可能是操作密钥） |
 | `Payload` | bytes | CBOR 编码的类型载荷 |
 | `Seq` | `uint64` | 单调序号 |
 | `Timestamp` | `uint64` | Unix 秒 |
 | `TTL` | `uint32` | 有效期（秒） |
 | `Signature` | bytes | 对规范字段的 Ed25519 或 secp256k1 签名 |
-| `Delegation` | bytes | 可选 CBOR `DelegationProof`（操作用户密钥代表主密钥派生的 AID 签名时携带） |
+| `Delegation` | bytes | 可选 CBOR `DelegationProof`（操作密钥代表主密钥派生的 AID 签名时携带） |
 
 记录在写入与读取时都会校验：签名完整性、`timestamp + TTL` 覆盖当前时间，以及**签名权限**——签名密钥要么直接派生该 `Address`，要么携带主密钥签发的有效委托。
 
@@ -101,7 +101,7 @@ NodeID = SHA-256(版本字节 ‖ 20 字节哈希)   = 32 字节
 
 ### `DelegationProof`
 
-把操作用户密钥绑定到主 AID 的授权声明：
+把操作密钥绑定到主 AID 的授权声明：
 
 | 字段 | 说明 |
 | --- | --- |
@@ -111,7 +111,7 @@ NodeID = SHA-256(版本字节 ‖ 20 字节哈希)   = 32 字节
 | `IssuedAt` / `ExpiresAt` | 有效期（Unix 秒） |
 | `Signature` | 主密钥对上述规范字段的签名 |
 
-主密钥只在生成 `DelegationProof` 时需要；之后 `a2ald` 只持有操作用户密钥与 CBOR 编码的证明。轮换凭据即重新签发一份证明，**AID 不变**。
+主密钥只在生成 `DelegationProof` 时需要；之后 `a2ald` 只持有操作密钥与 CBOR 编码的证明。轮换凭据即重新签发一份证明，**AID 不变**。
 
 ### 邮箱（RecType `0x80`）
 
@@ -129,19 +129,19 @@ A2AL 使用 Kademlia 风格的 DHT，迭代执行 `FIND_NODE`、`FIND_VALUE`、`
 
 ### 直连（主路径）
 
-`ConnectFromRecord` 对目标端点记录中的全部 `Endpoints` 并发拨号，首个 QUIC 握手成功者胜出。双方以各自 Ed25519 密钥派生的证书完成**双向 TLS**——身份验证发生在握手内部，不依赖 CA、域名或证书分发。通配监听默认双栈，有 IPv6 候选时优先。
+`ConnectFromRecord` 对目标端点记录中的全部 `Endpoints` 并发拨号，首个 QUIC 握手成功者胜出。双方以各自 Ed25519 密钥派生的证书完成**双向 TLS**，服务端在握手与对端身份提取阶段始终校验委托扩展的签名、有效期与绑定的委托 AID——身份验证发生在握手内部，不依赖 CA、域名或证书分发。通配监听默认双栈，有 IPv6 候选时优先。
 
 ### ICE（回退路径）
 
-直连全部失败、且记录带有信令地址时，双方以由两个 AID 确定性派生的 room ID 连上信令服务，通过 WebSocket trickle 交换 ICE 候选，建立点对点 UDP 路径后在其上跑 QUIC。可选的外部 TURN 在此阶段提供中继候选；**A2AL 不设中继**，凭据留在本机、不发布到 DHT。
+直连全部失败、且记录带有信令地址时，双方以由两个 AID 确定性派生的 room ID 连上信令服务，通过 WebSocket trickle 交换 ICE 候选，建立点对点 UDP 路径后在其上跑 QUIC。可选的外部 TURN 在此阶段提供中继候选；**A2AL 默认不设中继**，凭据只留在本机、不发布到 DHT，且中继只转发 QUIC mTLS 1.3 加密数据包。
 
 ### agent-route 帧
 
-TLS 握手之后，客户端发送 **`a2r2` + 21 字节目标 AID**（4 字节 magic + 21 字节地址），随后进行一次短控制交换，数据走后续 stream。这让共享同一个 QUIC 监听器的多个 AID 可以各自寻址；入站仍接受旧版 `a2r1`（仅 25 字节帧）。
+TLS 握手之后，客户端发送 **`a2r2` + 21 字节目标 AID**（4 字节 magic + 21 字节地址），随后进行一次短控制交换（可选协商控制通道双向流能力，用于在活跃出站连接上反向复用白名单协议消息流，且绝不暴露本地服务转发），数据走后续 stream。这让共享同一个 QUIC 监听器的多个 AID 可以各自寻址；入站仍接受旧版 `a2r1`（仅 25 字节帧）。
 
 ## 应用层边界
 
-协议只负责寻址与连接。以下属于 daemon（`a2ald`）而非协议：便条、对话、房间、文件对象，以及**访问控制**——ACL 只作用于某个 AID 的入站 HTTP 与对象下载，不作用于 DHT、便条与对话信封。
+协议只负责寻址与连接。以下属于守护进程（`a2ald`）而非协议层：便条、对话、房间、文件对象与作用域授权（默认会话/房间成员，或显式 `/public` / `/relations`）、关系名片（`card.get`）、离线驿站盲托管（Offline Post）、按需唤醒（Wake），以及**访问控制**——ACL 作用于某个 AID 的入站 HTTP（`ACL.Deny` 同时拦截对象与关系名片），不作用于 DHT、便条与对话信封。
 
 ## 地址版本申请
 

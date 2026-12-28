@@ -16,7 +16,7 @@ audience: operator
 
 ## イメージをビルドする
 
-イメージに必要なのは配布バイナリと最小限のランタイムだけです。`<バージョン>` は具体的な番号（例：`0.3.3`）に置き換えるか、`latest` を指すようにします。
+イメージに必要なのは配布バイナリと最小限のランタイムだけです。`<バージョン>` は具体的な番号（例：`0.3.6`）に置き換えるか、`latest` を指すようにします。
 
 ```dockerfile
 FROM debian:bookworm-slim
@@ -34,7 +34,7 @@ VOLUME /var/lib/a2al
 # QUIC の直通接続 / アドレス照会（UDP）と ICE シグナリング（TCP）
 EXPOSE 4121/udp 4121/tcp
 
-ENTRYPOINT ["a2ald", "-data-dir", "/var/lib/a2al", "--no-open-browser"]
+ENTRYPOINT ["a2ald", "--data-dir", "/var/lib/a2al", "--no-open-browser"]
 ```
 
 ARM64 のホストでは `linux_amd64` を `linux_arm64` に置き換えます。イメージ内で `npm install -g a2ald` を実行する方法もありますが、配布アーカイブを使うほうが小さく、起動も予測しやすくなります。
@@ -70,7 +70,7 @@ docker run -d --name a2ald \
   -p 127.0.0.1:2121:2121 \
   -v a2al-data:/var/lib/a2al \
   a2al \
-  -data-dir /var/lib/a2al --no-open-browser \
+  --data-dir /var/lib/a2al --no-open-browser \
   --api-addr 0.0.0.0:2121
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: Go 包
-description: A2AL Go 模块的导出接口参考——host、dht、protocol、identity、config 与调试 HTTP。
+description: A2AL Go 模块的导出接口参考——host、dht、protocol、identity、config 与 natsense。
 audience: developer
 ---
 
@@ -33,9 +33,10 @@ daemon 的 REST、MCP 与 Python 见 [REST API](/zh/docs/reference/rest-api)；�
 | `DisableUPnP` | 跳过 QUIC 端口的 IGD 映射（IPv4）。 |
 | `DisableIPv6` | 强制 IPv4-only。 |
 | `ICESignalURL` / `ICESignalURLs` | ICE WebSocket hub；`ICESignalURLs` 非空时优先，首个地址同时写入 `EndpointPayload.Signal`。 |
-| `ICESTUNURLs` | `stun:` 地址；未配置 TURN 时留空即用公共 STUN。 |
+| `ICESTUNURLs` | `stun:` 地址；未配置 STUN 时留空即用公共 STUN 回退。 |
 | `ICETURNURLs` | 旧式内嵌凭据的 `turn:`，建议改用 `TURNServers`。 |
-| `TURNServers` | 外部 TURN：`URL`、`Username`、`Credential`、`CredentialType`（`static` / `hmac` / `rest_api`）。凭据按 ICE 会话生成，从不发布。 |
+| `TURNServers` | 外部 TURN：`URL`/`URLs`、`Username`、`Credential`、`CredentialType`（`static` / `hmac` / `http` [别名 `rest_api`]）、`CredentialURL`、`Method`、`Headers`、`Body`、`TTLSeconds`、`SignAID`。凭据只留本机，从不发布。 |
+| `InboundRelay` | 入站中继策略：`""`/`"accept"`（默认，调用方付费）、`"provide"` 或 `"reject"`（仅直连入站）。 |
 | `ICEPublishTurns` | 已废弃。新节点不在 DHT 上写 `turns[]`。 |
 | `DisableRelay` | 为真时默认不使用 TURN 中继；按调用可用 `DialOptions.DisableRelay`。默认 false。 |
 | `ICENetworkTypes` | ICE 网络类型，默认 UDP4 + UDP6。 |
@@ -58,24 +59,25 @@ daemon 的 REST、MCP 与 Python 见 [REST API](/zh/docs/reference/rest-api)；�
 | `PublishEndpoint` / `PublishEndpointForAgent` | 签名单一多候选 `quic://` 载荷（v4/v6，启用了 UPnP 时含映射结果）并 STORE。 |
 | `Resolve` | 迭代查询 → `*protocol.EndpointRecord`。 |
 | `Connect` | 向单个 UDP 地址建立 QUIC 连接并发送 agent-route 帧。 |
-| `ConnectFromRecord` / `ConnectFromRecordFor` | 对记录端点做 Happy Eyeballs；直连失败且有信令地址时走 ICE。返回 `(conn, isRelayed, err)`；配置了中继却被禁用且直连失败时返回 `ErrRelayRequired`。 |
+| `ConnectFromRecord` / `ConnectFromRecordFor` | 对记录端点做 Happy Eyeballs；直连失败且有信令地址时走 ICE。返回 `(conn, isRelayed, err)`；中继被禁用且直连失败返回 `ErrRelayRequired`，TURN 网关配额耗尽返回 `ErrRelayQuotaExceeded`。 |
+| `UpdateTURNConfig` | 原子热重载 `TURNServers` 与 `InboundRelay`。 |
 | `Accept` | 接收入站 QUIC → `*AgentConn`。 |
 | `QUICDialTargets` / `FirstQUICAddr` | 由记录得到有序 UDP 目标。 |
 | `BuildEndpointPayload` | 只生成候选，不 STORE。 |
 | `SymmetricNATReachabilityHint` | 探测到对称 NAT 时非空（仍可能需要中继）。 |
 | `RegisterAgent` / `RegisterDelegatedAgent` / `UnregisterAgent` / `RegisteredAgents` | 同一监听器上挂载更多 AID。 |
+| `SetBidirectionalStreams` / `PeerBidirectional` | 声明或检查 `a2r2` 双向协议流复用能力（白名单协议流，不暴露本地服务转发）。 |
 | `SendMailbox` / `PollMailbox`（含 `ForAgent`） | 加密便条。 |
 | `RegisterTopic(s)` / `SearchTopic(s)`（含 `ForAgent`） | 能力名会合。 |
-| `StartDebugHTTP` / `DebugHTTPHandler` | 只读 JSON。 |
 | `Close` | 关闭 QUIC、mux、DHT 与 UPnP 映射。 |
 
-`AgentConn` 内嵌 `quic.Connection`，提供 `Local` / `Remote` 两个 AID。
+`AgentConn` 内嵌 `quic.Connection`，提供经 mTLS 委托强校验的 `Local` / `Remote` 两个 AID 与 `IsRelayed` 标记。
 
 ### agent-route
 
 TLS 之后，客户端在 stream 0 上写入 **4 字节 magic + 21 字节目标 AID**。
 
-- **`a2r2`**（当前）：长度前缀控制消息，随后双方 FIN 该 stream；数据走后续 stream。`host` 实现这一版本。
+- **`a2r2`**（当前）：长度前缀控制消息（含可选的反向白名单协议流复用能力声明），随后双方 FIN 该 stream；数据走后续 stream。`host` 实现这一版本。
 - **`a2r1`**：入站仍接受（只解析帧）。
 
 多个 agent 共享监听器时，TLS SNI 作为次级提示。
@@ -105,7 +107,7 @@ TLS 之后，客户端在 stream 0 上写入 **4 字节 magic + 21 字节目标 
 | --- | --- |
 | `SignedRecord` | 线格式 CBOR，可选 `Delegation`。 |
 | `EndpointPayload` | `Endpoints`（`quic://host:port` 或 `quic://[v6]:port`）、`NatType`、`Signal`、`Signals`。`Turns` 只从旧记录解码，**新发布不写**。 |
-| `SignEndpointRecord` / `SignEndpointRecordDelegated` | 主密钥签名 vs 操作用户密钥签名。 |
+| `SignEndpointRecord` / `SignEndpointRecordDelegated` | 主密钥签名 vs 操作密钥签名。 |
 | `ParseEndpointRecord` / `VerifySignedRecord` | 校验签名、TTL 与权限。 |
 | 邮箱 | `RecTypeMailbox` `0x80`；X25519 + AES-GCM 辅助。 |
 | 主题 | `RecTypeTopic` `0x10`；键为 `SHA-256("topic:" ‖ name)`；`DiscoverFilter`。 |
@@ -115,15 +117,6 @@ TLS 之后，客户端在 stream 0 上写入 **4 字节 magic + 21 字节目标 
 ## `config`（daemon TOML）
 
 `Default()`、`Validate()`、`LoadFile` / `Save`、`ApplyEnv`。示例见仓库 `doc/a2ald-config.example.toml`，字段说明见[配置](/zh/docs/ops/config)。
-
-## 调试 HTTP
-
-库方式的 `Host` / `Node` 建议绑定 `dht.DebugHTTPAddr`（`127.0.0.1:2634`）；daemon 在管理地址的 `/debug/` 下暴露同一组接口。
-
-| 路径 | 来源 |
-| --- | --- |
-| `/debug/identity`、`/debug/routing`、`/debug/store`、`/debug/stats` | `dht.Node` |
-| `/debug/host` | `Host`：QUIC 绑定、已注册 agent、NAT 摘要 |
 
 ## `natsense`
 

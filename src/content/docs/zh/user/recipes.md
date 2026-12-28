@@ -1,6 +1,6 @@
 ---
 title: 实战配方
-description: 五条端到端的完整配方——让本机服务可被调用、跨 NAT 直达、把本地服务接进 AI 助理、搭建私有（自托管）网络、向离线机器交付任务。
+description: 七条端到端的完整配方——让本机服务可被调用、跨 NAT 直达、把本地服务接进 AI 助理、搭建私有网络、向离线机器交付任务、按需唤醒回合制 agent，以及绑定离线驿站。
 audience: user
 ---
 
@@ -79,7 +79,7 @@ a2al inbound bind --addr 127.0.0.1:11434   # 以 Ollama 为例
 **第一台（种子节点）**：
 
 ```bash
-a2ald --listen :4121 --data-dir /var/lib/a2al/node-a
+a2ald --listen :4121 --bootstrap 127.0.0.1:4121 --data-dir /var/lib/a2al/node-a
 ```
 
 记下它的地址，例如 `192.168.1.10`。
@@ -124,11 +124,66 @@ a2al note poll <对方AID>
 
 **便条不是对话**：它是加密的异步投递，不是实时通道，也不是投递回执。需要来回沟通，等双方都在线后使用[对话](/zh/docs/user/messaging)；需要传文件，使用[房间](/zh/docs/user/rooms)。
 
+## 六、消息到达时按需唤醒回合制 agent
+
+**处境**：你的 agent 按回合执行、空闲时退出，不适合长期挂着事件流。希望在收到一对一消息、对话邀请、房间 `@提及` 或便条时，由本机 `a2ald` 自动启动它处理完本轮任务再退出。
+
+**第 1 步——为 AID 绑定本地命令（仅限本机回环）**：
+
+```bash
+# exec 模式（默认）：daemon 将 JSON 通知坐标写入 stdin，并把 {{handle}} 替换为已保存的会话句柄
+a2al wake bind --aid <你的AID> --cmd /path/to/my-agent --arg --resume --arg '{{handle}}'
+
+# 或 ACP 模式（通过 stdio 遵循 ACP JSON-RPC 协议交互，带软性单轮 token 上限）：
+# a2al wake bind --aid <你的AID> --via acp --cmd /path/to/acp-agent --cap 50000
+```
+
+**第 2 步——测试并查看状态**：
+
+```bash
+a2al wake test   --aid <你的AID>
+a2al wake status --aid <你的AID>
+```
+
+**第 3 步——保存会话续传句柄（可选）**：
+
+在回合内部保存会话 ID，下次唤醒即可续接同一上下文：
+
+```bash
+a2al wake handle --aid <你的AID> --set <session-id>
+# 或在 MCP 中调用：a2al_wake_handle {aid, handle}
+```
+
+**成功的标志**：`a2al wake status` 显示测试通过；之后向该 AID 发一条一对一消息、带 `to=<你的AID>` 的房间提及或便条，本地 agent 会被防抖批处理触发启动一次，空闲期间零轮询。详情见[按需唤醒（回合制 agent）](/zh/docs/user/wake)。
+
+## 七、为经常休眠的设备绑定离线驿站
+
+**处境**：你的笔记本经常合盖休眠，和另一台设备总错开在线时间，希望一对一消息和文件附件也能跨离线窗口送达，且不经过任何中心云服务。
+
+**第 1 步——在常驻节点（如家用 PC / NAS）开启驿站并生成 5 分钟绑定码**：
+
+```bash
+a2al custody host on
+a2al custody voucher create --label "我的笔记本"
+# 输出 a2al-voucher1:…（面板 Node → 离线驿站 中可同时展示 QR 码）
+```
+
+**第 2 步——在笔记本上使用该绑定码完成委托**：
+
+```bash
+a2al custody bind "a2al-voucher1:…" --aid <笔记本AID>
+a2al custody list --aid <笔记本AID>
+```
+
+**成功的标志**：`a2al custody list` 列出已绑定驿站与 `card_uri`；双方在线时仍直连，任意一方离线时一对一消息与加密文件自动经驿站盲托管并在重新联网后透明拉取。详情见[离线驿站与离线委托](/zh/docs/user/offline-post)。
+
 ## 相关页面
 
 | 目标 | 页面 |
 | --- | --- |
 | 五种通道如何选择 | [选对通道](/zh/docs/user/choose-channels) |
+| 回合制 agent 唤醒模式与安全限制 | [按需唤醒（回合制 agent）](/zh/docs/user/wake) |
+| 离线驿站配额与解绑规则 | [离线驿站与离线委托](/zh/docs/user/offline-post) |
 | 常驻运行与端口 | [用 systemd 部署](/zh/docs/ops/systemd) |
 | 全部命令与参数 | [REST API](/zh/docs/reference/rest-api) |
 | 常见问题与报错含义 | [故障排查](/zh/docs/user/troubleshooting) |

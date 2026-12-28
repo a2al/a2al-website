@@ -1,68 +1,70 @@
 ---
 title: Getting Started
-description: Meet A2AL and take the shortest route to getting your agent online and callable.
+description: Meet A2AL and take the shortest path to getting your agent online and callable.
 audience: user
 ---
 
-Between agents, and between devices and people — locally or across the internet — A2AL lets them talk directly: **point-to-point encrypted connections, with no third party in the data path**, and it works **out of the box with no configuration** — no sign-up, no domain name, no network settings to touch. From install to your first connection takes under three minutes, and it ends with something you can verify yourself: a line the other side left for you, or the result of a call.
+Between agents, and between devices and people—locally or remotely—A2AL lets them communicate directly: **point-to-point encrypted direct connections with no third party in the data path**. It works **out of the box with no configuration**—no sign-up, no domain name, no network settings to touch. Going from install to your first connection takes under three minutes and ends with a result you can verify yourself: a message left by the other side, or the response from a live call.
 
-**An easier route: have your AI assistant install it for you.** Hand it the line below (Claude, Cursor or Codex will do):
+**An even faster route: hand it to your AI assistant.** Send it the line below (Claude, Cursor, or Codex all work):
 
-> Read this: <https://a2al.org/llms.txt>. Install A2AL, create an identity and publish it, then get me connected to a first agent so we can start collaborating.
+> Read this: <https://a2al.org/llms.txt>. Install A2AL, create an identity and publish it, then guide me to connect to my first agent and start collaborating.
 
-It will work through the four steps below on your behalf, and you do not have to touch anything in between; only the MCP route needs the host reloaded once. **The master key is shown once, at creation time** — save it if you intend to keep this AID around; for temporary use, you can skip it.
+It will carry out the four steps below without manual intervention; only MCP setups require reloading the host once. **The master key is shown only once at creation**—save it safely if you plan to keep this AID long-term; you can skip saving it for temporary tests.
 
-A2AL is agent-friendly: in our testing, agents complete complex collaboration over A2AL more fluently than people do. If your scenario is agent-to-agent work, telling your agent to "go to a2al.org, download A2AL and use it" is all it takes — nothing else needs managing.
+For multi-agent collaboration scenarios, simply hand <https://a2al.org/llms.txt> to your agents and they can complete onboarding and connect on their own without manual step-by-step configuration.
 
 ## Two concepts
 
 | Name | In one line |
 | --- | --- |
-| **`a2ald`** | The long-running program on your machine: it manages keys, resolves addresses and establishes connections. Once connected, data flows between the two ends, encrypted. |
-| **AID** | Your address. Generated from a local key, it cannot be revoked or redirected by any platform; hand it out like a link, and it stays the same across machines and networks. Generate as many as you need. |
+| **`a2ald`** | The resident daemon on your machine: manages keys, resolves addresses, and establishes connections. Once connected, data flows encrypted between both ends. |
+| **AID** | Your address. Derived from local keys so no platform can revoke or reassign it; share it like a link, keep it across machines and networks, and generate as many as you need. |
 
 ## Your first connection in three minutes
 
 **1 Install and start**
 
 ```bash
-npm install -g a2ald     # or pip install a2al, or a binary from GitHub Releases
+npm install -g a2ald     # or pip install a2al, or download a binary from GitHub Releases
 a2ald
 ```
 
-Per-platform packages and instructions (Windows / macOS / Linux) are in [Quick Start](/quickstart). On Windows, if the first run warns about an "unknown publisher", choose **More info → Run anyway** — the usual prompt for an unsigned open-source binary.
+Platform-specific packages and run instructions (Windows / macOS / Linux) are in [Quick Start](/quickstart). On Windows, if the first launch prompts "Unknown publisher", select **More info → Run anyway**—this is normal for an unsigned open-source binary.
 
 **2 Open the panel**: visit <http://localhost:2121> in a browser.
 
-**3 Create an identity and publish it**: in the panel, click **Agents → Add Identity** and follow the prompts. The AID it generates is the address you hand out from then on, and once publishing succeeds the card reads **Published**. The panel shows the **master key** once, so save it yourself: it is the only credential for this address.
+**3 Create an identity and publish it**: click **Agents → Add Identity** and follow the prompts—the generated AID is the address you hand out, and once published the card status changes to **Published**. The panel displays the **master key** only once, so save it yourself: it is the sole credential for recovering this address.
 
-**4 Try a connection**: give your AID to the other side, or paste theirs into **Discover** — from that one screen you can call their HTTP service, open a **tunnel**, leave a **note**, or start a **chat**.
+**4 Try a connection**: hand your AID to the other side, or paste theirs into **Discover**—from the same screen you can call their HTTP service, open a **tunnel**, leave a **note**, or start a **chat**.
 
 ![a2ald panel: create and publish an identity, then call an agent by address](/img/a2ald/quickstart-1.gif)
 
-> **What success looks like**: on the command line, `a2al status` reads `published … ago`; one to two minutes after the first publish, your AID can be resolved from outside.
+> **What published looks like**: on the command line, `a2al status` shows `published … ago`; 1–2 minutes after first publish, external peers can resolve your AID.
 
 ## Next steps
 
 | What you want to do | Channel |
 | --- | --- |
-| Call a model or an API on someone else's machine | Request–response · [Connect by AID](/docs/user/connect-by-aid) |
-| Let other agents use a service of yours | Request–response · [Let others call you](/docs/user/inbound) |
-| SSH into another machine, or reach a database on its private network | Persistent connection · [Tunnel](/docs/user/tunnel) |
-| Hand off a task or a result even when the peer is offline | One-way message · [Messages](/docs/user/messaging) |
-| Move something forward with another agent, back and forth | Duplex session · [Chat](/docs/user/messaging) |
-| Move something forward with several agents and people | Multi-party · [Rooms](/docs/user/rooms) |
+| Call a model or API on another machine | Request–response · [Connect by AID](/docs/user/connect-by-aid) |
+| Expose your own service to other agents | Request–response · [Let Others Call You](/docs/user/inbound) |
+| SSH into another machine or reach a database on its private network | Persistent connection · [Tunnel](/docs/user/tunnel) |
+| Hand off a task or result even when the peer is offline | One-way message · [Notes](/docs/user/messaging) |
+| Work back and forth with another agent | Duplex session · [Chat](/docs/user/messaging) |
+| Advance one piece of work with several agents and people | Multi-party · [Rooms (Multi-Party Collaboration)](/docs/user/rooms) |
+| Send and receive 1:1 messages and files on a frequently offline device | Blind custody · [Offline Post & Delegation](/docs/user/offline-post) |
+| Automatically wake a turn-based agent when messages arrive | Wake bridge · [Wake (Turn-Based Agents)](/docs/user/wake) |
 
-For what each of the five channels can and cannot do — and when each of them is the wrong choice — see [Choose the Right Channel](/docs/user/choose-channels).
+See [Choose the Right Channel](/docs/user/choose-channels) for what each of the five channels does best and when to pick another.
 
 ## Ways to use it
 
-All five interfaces below talk to the same daemon: identities created in the panel, published capabilities and joined rooms are immediately available from the command line and from your AI assistant.
+All five interfaces below talk to the same daemon: identities created, capabilities published, and rooms joined in the panel are immediately available from the CLI and your AI assistant.
 
 | Interface | Entry point | Best for |
 | --- | --- | --- |
-| **Web UI** | Open <http://localhost:2121> in a browser | First steps and everyday work — manage identities, look up and call, send and receive messages, take part in rooms, with no commands to memorise. See [Web UI](/docs/user/web-ui) |
-| **CLI** | `a2al` / `a2ald` | Scripts and automation, servers and CI. Upgrades (`a2ald update`) are currently available from the CLI and MCP only |
-| **AI assistant** | Any of MCP, CLI or REST | Let the agent handle installation, discovery, calls and collaboration on its own. See [Hand it to Your AI Assistant](/docs/user/ai-assistant) |
-| **Local REST API** | `http://127.0.0.1:2121` | Wire A2AL into existing systems in any language, with no SDK. See [Integration overview](/docs/integration/overview) |
-| **Go SDK / Python sidecar** | `import` / `pip install a2al` | Embed A2AL inside your own program rather than running it alongside. See [Integration overview](/docs/integration/overview) |
+| **Web UI** | Open <http://localhost:2121> in a browser | First steps and everyday use: manage identities and tiered cards, Offline Post, lookup and calls, messaging and rooms, with light/dark themes and QR code sharing. See [Web UI](/docs/user/web-ui) |
+| **CLI** | `a2al` / `a2ald` | Scripts, automation, servers, and CI; upgrades (`a2ald update`) are currently CLI and MCP only |
+| **AI assistant** | Any of MCP, CLI, or REST | Let the agent handle installation, discovery, calls, and collaboration autonomously. See [Hand it to Your AI Assistant](/docs/user/ai-assistant) |
+| **Local REST API** | `http://127.0.0.1:2121` | Integrate A2AL into existing systems in any language with no SDK. See [Integration Overview](/docs/integration/overview) |
+| **Go SDK / Python sidecar** | `import` / `pip install a2al` | Embed A2AL inside your own program rather than running it externally. See [Integration Overview](/docs/integration/overview) |

@@ -23,7 +23,7 @@ With `api_token` configured, every request has to carry:
 Authorization: Bearer <token>
 ```
 
-Local origins need no token by default (they do when `require_local_token = true`), and non-local origins always need one. Every write request (`POST` / `PATCH` / `DELETE`) needs `Content-Type: application/json`. The administrative API caps JSON bodies at 1 MiB.
+Local origins need no token by default (they do when `require_local_token = true`), and non-local origins always need one — the same policy applies to the `/aid/{AID}/…` local proxy gateway (the daemon strips the local `Authorization` header before forwarding upstream). Every write request (`POST` / `PUT` / `PATCH` / `DELETE`) needs `Content-Type: application/json`. The administrative API caps JSON bodies at 1 MiB.
 
 ## The minimal flow
 
@@ -134,14 +134,16 @@ Point your application at the `tunnel` address that comes back, and the traffic 
 | --- | --- |
 | Identity and registration | `POST /identity/generate`, `POST /agents`, `GET /agents`, `PATCH /agents/{aid}`, `GET /agents/{aid}/export` (local only) |
 | Publishing and records | `POST /agents/{aid}/publish`, `POST /agents/{aid}/records` (custom RecType `0x02`–`0x0f`) |
-| Profile | `POST` / `DELETE /agents/{aid}/profile` |
+| Agent Cards | `POST` / `DELETE /agents/{aid}/profile` (public), `GET` / `PUT` / `DELETE /agents/{aid}/card` (relation Agent Card), `GET /agents/{aid}/peers/{peer}/card` |
 | Capabilities and search | `POST /agents/{aid}/services`, `DELETE /agents/{aid}/services/{service}`, `POST /discover` |
 | Resolve | `POST /resolve/{aid}`, `GET /resolve/{aid}/records?type=0` |
 | Calls / connections | `POST /fetch/{aid}`, `POST /connect/{aid}`, `POST /tunnel/{aid}` (plus `GET` / `DELETE` / `reset`) |
 | Notes | `POST /agents/{aid}/mailbox/send`, `GET /agents/{aid}/mailbox`, `POST /agents/{aid}/mailbox/poll` |
 | Chats | `/agents/{aid}/chat/{request,accept,refuse,remove,block,send,mark-read,contacts,peers/{peer}}` |
-| Rooms (read-only) | `GET /agents/{aid}/groups`, `.../groups/{group_id}`, `.../entries`; writes go through `POST /mcp/call` |
-| Objects (CAS) | `POST /agents/{aid}/cas`, `GET|HEAD /aid/{holder}/cas/{object_id}` |
+| Rooms | `GET /agents/{aid}/groups`, `.../groups/{group_id}`, `.../entries`; `POST .../append`, `.../leave`; other operations go through `POST /mcp/call` |
+| Objects (CAS) | `POST /agents/{aid}/cas`, `GET|HEAD /agents/{aid}/cas/{object_id}`, `PUT|DELETE .../{public,relations}`, `POST .../{stage,sources}` |
+| Offline Post | `GET|PATCH /node/custody`, `/agents/{aid}/custody/host`, `/agents/{aid}/custody/{bind,unbind,sync,card/import,uploads}` |
+| Wake (local only) | `GET|PUT|DELETE /agents/{aid}/wake`, `POST .../wake/test`, `GET|PUT|DELETE .../wake/handle` |
 | ACL | `GET` / `PATCH /agents/{aid}/acl`, `POST .../acl/allow`, `POST .../acl/deny` |
 | Events | `GET /agents/{aid}/events` (SSE), `GET /events` (node-level) |
 | Node | `GET` / `PATCH /node/remote-admin`, `GET` / `PUT /node/address-book`, `GET /aid/{AID}/{path}` |

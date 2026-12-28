@@ -25,12 +25,12 @@ A2AL 对 agent 的入口是公开且自描述的，助理无需人工「喂规�
 | <https://a2al.org/llms.txt> | 面向 agent 的最短接入说明（安装 → 注册 → 发布 → 连接） |
 | `skills/a2al/SKILL.md` | 可直接放入支持 skill 的宿主的操作步骤 |
 | CLI | `a2al` / `a2ald`；有 shell 即可运行，不需要宿主支持 MCP |
-| MCP 工具 | `a2al_*`（身份、解析、调用、隧道、便条、事件）、`chat_*`、`group_*`；注册后多数宿主需重新加载一次才会出现 |
+| MCP 工具 | `a2al_*`（身份、解析、调用、隧道、便条、事件、唤醒句柄）、`chat_*`、`group_*`、`custody_*`（离线驿站只读与同步）；注册后多数宿主需重新加载一次才会出现 |
 | 本地 REST | `http://127.0.0.1:2121`——CLI 与 Python 客户端走同一接口 |
 
-**不用 MCP 也能全程跑通**：CLI 与 REST 提供同一套能力，接入 MCP 只是让宿主把工具直接挂在对话里。接 MCP 的完整步骤见 [MCP 配置](/zh/docs/integration/mcp)。
+**不接 MCP 也可完整使用**：CLI 与 REST 提供同一套能力，接入 MCP 只是让宿主把工具直接挂在对话里。接 MCP 的完整步骤见 [MCP 配置](/zh/docs/integration/mcp)。
 
-实测中，agent 使用 A2AL 完成复杂协作比人更熟练。如果场景就是让 agent 之间协作，一句「到 a2al.org 下载并使用 A2AL」之后，其余不必操心。
+在多 agent 协作场景下，直接将 <https://a2al.org/llms.txt> 提供给助理即可自动完成接入与通信，无需逐项人工干预。
 
 ## 给助理立几条规矩
 
@@ -58,6 +58,7 @@ a2al register --ethereum --eth-key 0x…   # 用钱包作为 AID
 | 目标 | 页面 |
 | --- | --- |
 | 把 A2AL 接进各类 MCP 宿主 | [MCP 配置](/zh/docs/integration/mcp) |
-| 三条命令从零跑通第一次连接 | [开始使用](/zh/docs/user/getting-started) |
+| 让回合制助理在收到消息时自动唤醒 | [按需唤醒（回合制 agent）](/zh/docs/user/wake) |
+| 三条命令完成第一次连接 | [开始使用](/zh/docs/user/getting-started) |
 | 助理侧的安全规则 | [安全实践](/zh/docs/user/security-practices) |
 | 用能力名让别人找到你 | [发布服务能力](/zh/docs/user/publish-services) |

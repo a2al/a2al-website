@@ -1,6 +1,6 @@
 ---
 title: Go Packages
-description: Reference for the exported interfaces of the A2AL Go module — host, dht, protocol, identity, config, and the debug HTTP endpoints.
+description: Reference for the exported interfaces of the A2AL Go module — host, dht, protocol, identity, config, and natsense.
 audience: developer
 ---
 
@@ -33,9 +33,10 @@ Wildcard `ListenAddr` / `QUICListenAddr` values (`:4121`, `0.0.0.0:port`) bind *
 | `DisableUPnP` | Skip IGD mapping of the QUIC port (IPv4). |
 | `DisableIPv6` | Force IPv4-only. |
 | `ICESignalURL` / `ICESignalURLs` | ICE WebSocket hub; `ICESignalURLs` wins when non-empty, and its first address is also written into `EndpointPayload.Signal`. |
-| `ICESTUNURLs` | `stun:` addresses; leave empty to use public STUN when no TURN is configured. |
+| `ICESTUNURLs` | `stun:` addresses; leave empty to fall back to public STUN when no STUN is configured. |
 | `ICETURNURLs` | Legacy `turn:` with inline credentials; prefer `TURNServers`. |
-| `TURNServers` | External TURN: `URL`, `Username`, `Credential`, `CredentialType` (`static` / `hmac` / `rest_api`). Credentials are minted per ICE session and never published. |
+| `TURNServers` | External TURN: `URL`/`URLs`, `Username`, `Credential`, `CredentialType` (`static` / `hmac` / `http` [alias `rest_api`]), `CredentialURL`, `Method`, `Headers`, `Body`, `TTLSeconds`, `SignAID`. Credentials stay local and are never published. |
+| `InboundRelay` | Inbound relay policy: `""`/`"accept"` (default, caller pays), `"provide"`, or `"reject"` (direct inbound only). |
 | `ICEPublishTurns` | Deprecated. New nodes do not write `turns[]` to the DHT. |
 | `DisableRelay` | When true, TURN relaying is off by default; can still be toggled per call via `DialOptions.DisableRelay`. Defaults to false. |
 | `ICENetworkTypes` | ICE network types; defaults to UDP4 + UDP6. |
@@ -58,24 +59,25 @@ The internal DHT node's `RecordAuth` requires either a self-signature or a valid
 | `PublishEndpoint` / `PublishEndpointForAgent` | Sign a single multi-candidate `quic://` payload (v4/v6, plus the mapped result when UPnP is enabled) and STORE it. |
 | `Resolve` | Iterative lookup → `*protocol.EndpointRecord`. |
 | `Connect` | Open a QUIC connection to a single UDP address and send an agent-route frame. |
-| `ConnectFromRecord` / `ConnectFromRecordFor` | Happy Eyeballs over the record's endpoints; falls back to ICE when direct attempts fail and a signaling address is present. Returns `(conn, isRelayed, err)`; returns `ErrRelayRequired` when a relay is configured but disabled and the direct attempt fails. |
+| `ConnectFromRecord` / `ConnectFromRecordFor` | Happy Eyeballs over the record's endpoints; falls back to ICE when direct attempts fail and a signaling address is present. Returns `(conn, isRelayed, err)`; returns `ErrRelayRequired` when relaying is disabled and the direct attempt fails, and `ErrRelayQuotaExceeded` when a TURN gateway quota is exhausted. |
+| `UpdateTURNConfig` | Atomically live-reloads `TURNServers` and `InboundRelay`. |
 | `Accept` | Accept an inbound QUIC connection → `*AgentConn`. |
 | `QUICDialTargets` / `FirstQUICAddr` | Ordered UDP targets from a record. |
 | `BuildEndpointPayload` | Produce candidates without STORE. |
 | `SymmetricNATReachabilityHint` | Non-empty when a symmetric NAT is detected (a relay may still be needed). |
 | `RegisterAgent` / `RegisterDelegatedAgent` / `UnregisterAgent` / `RegisteredAgents` | Attach more AIDs to the same listener. |
+| `SetBidirectionalStreams` / `PeerBidirectional` | Advertise or inspect `a2r2` bidirectional protocol stream multiplexing (allowlisted protocol streams; does not expose local service forwarding). |
 | `SendMailbox` / `PollMailbox` (and `ForAgent` variants) | Encrypted notes. |
 | `RegisterTopic(s)` / `SearchTopic(s)` (and `ForAgent` variants) | Capability-name rendezvous. |
-| `StartDebugHTTP` / `DebugHTTPHandler` | Read-only JSON. |
 | `Close` | Shut down QUIC, the mux, the DHT, and UPnP mappings. |
 
-`AgentConn` embeds `quic.Connection` and exposes `Local` / `Remote` AIDs.
+`AgentConn` embeds `quic.Connection` and exposes mTLS-delegation-verified `Local` / `Remote` AIDs and the `IsRelayed` flag.
 
 ### agent-route
 
 After TLS, the client writes **a 4-byte magic + the 21-byte target AID** on stream 0.
 
-- **`a2r2`** (current): a length-prefixed control message, after which both sides FIN that stream; data travels on subsequent streams. This is what `host` implements.
+- **`a2r2`** (current): a length-prefixed control message (with optional advertisement of reverse allowlisted protocol stream multiplexing), after which both sides FIN that stream; data travels on subsequent streams. This is what `host` implements.
 - **`a2r1`**: still accepted inbound (frame parsing only).
 
 TLS SNI serves as a secondary hint when several agents share a listener.
@@ -115,15 +117,6 @@ TLS SNI serves as a secondary hint when several agents share a listener.
 ## `config` (daemon TOML)
 
 `Default()`, `Validate()`, `LoadFile` / `Save`, `ApplyEnv`. For an example see `doc/a2ald-config.example.toml` in the repository; for field descriptions see [Configuration](/docs/ops/config).
-
-## Debug HTTP
-
-A library-mode `Host` / `Node` should bind `dht.DebugHTTPAddr` (`127.0.0.1:2634`); the daemon exposes the same set of endpoints under `/debug/` on the admin address.
-
-| Path | Source |
-| --- | --- |
-| `/debug/identity`, `/debug/routing`, `/debug/store`, `/debug/stats` | `dht.Node` |
-| `/debug/host` | `Host`: QUIC bindings, registered agents, NAT summary |
 
 ## `natsense`
 

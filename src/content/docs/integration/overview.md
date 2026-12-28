@@ -68,7 +68,7 @@ Display encoding: native identities are 42 hexadecimal characters (letter case a
 
 **NodeID** = `SHA-256(version ‖ hash)`, used for DHT routing only and not as an application-level identity.
 
-**Delegation**: the master key derives the AID and stays offline, while an operating user key publishes on its behalf carrying a delegation proof. On key rotation, the delegation with the newer `IssuedAt` takes effect.
+**Delegation**: the master key derives the AID and stays offline, while an operational key publishes on its behalf carrying a delegation proof. On key rotation, the delegation with the newer `IssuedAt` takes effect.
 
 ## Records (DHT)
 
@@ -77,7 +77,7 @@ The common container is a CBOR-encoded `SignedRecord`, and both writes and reads
 | RecType | Purpose |
 | --- | --- |
 | `0x01` | Endpoint record: `quic://` candidates, NAT hints, ICE signalling addresses |
-| `0x02`–`0x0f` | Profiles and custom signed records |
+| `0x02`–`0x0f` | Agent Cards and custom signed records |
 | `0x10` | Topics (capability names), keyed by `SHA-256("topic:" ‖ name)` |
 | `0x80` | Encrypted notes (mailbox), held under the recipient's NodeID |
 
@@ -91,29 +91,31 @@ The dialling side connects to candidate endpoints concurrently (Happy Eyeballs, 
 
 After TLS, stream 0 first carries an **agent-route** frame so that several AIDs can share one QUIC listener:
 
-- current frame: `a2r2` plus the 21-byte target AID, followed by one short control exchange, with data on subsequent streams;
+- current frame: `a2r2` plus the 21-byte target AID, followed by one short control exchange (optionally negotiating reverse protocol stream multiplexing to reuse an active outbound connection for allowlisted protocol message streams, without exposing local service forwarding), with data on subsequent streams;
 - inbound still accepts the older `a2r1` (a 25-byte frame only).
 
-Service HTTP uses a dedicated stream type, and file objects use content-addressed streams.
+Service HTTP uses a dedicated stream type, and file objects use content-addressed streams (with HTTP `Range` resume and full-file SHA-256 verification).
 
-**Access control** (daemon) applies to the AID's **inbound HTTP and object downloads**; notes, DHT traffic and chat envelopes are not governed by the same allow/deny list.
+**Access control** (daemon) applies to the AID's **inbound HTTP** (`ACL.Deny` and the join-secret IP lock also block objects and relation Agent Cards); file objects default strictly to **current chat/room member** authorization and support per-object explicit `/public` or `/relations` scopes; notes, DHT traffic, and chat envelopes are not governed by the HTTP ACL.
 
 ## Applications the daemon provides
 
 | Capability | Behaviour |
 | --- | --- |
 | Notes | Encrypted store-and-forward over a DHT mailbox, delivered even when the peer is offline |
-| Chats | Established after mutual invitation; sent directly when online, held locally otherwise |
-| Rooms | One signed copy per AID, members synchronising over QUIC; objects addressed by hash |
-| ACL | Allow/deny lists for that AID's HTTP and objects, optionally with a join secret |
-| Profile | Signed name / brief / skill record (RecType `0x02`) |
+| Chats | Established after mutual invitation; sent directly when online, held locally otherwise; messages identified by `(epoch, seq)` |
+| Rooms | One signed copy per AID, members synchronising over QUIC; objects addressed by hash with resumable transfers |
+| Offline Post | Optional delegation of a trusted always-on node for encrypted blind custody of 1:1 offline messages and encrypted file chunks |
+| Wake | Spawns a local turn-based agent (`exec` / `acp`) on incoming chat messages, invites, room mentions, or notes |
+| Tiered Agent Cards | Public DHT Agent Card (`0x02` + CAS `/public`) and friend/room relation Agent Card (local pointer + CAS `/relations`) |
+| ACL | Allow/deny lists for that AID's inbound HTTP, optionally with a join secret |
 | Address book | Local aliases and favourites (`/node/address-book`) |
-| Remote administration | Let another AID administer this node |
-| AID URL | `http://127.0.0.1:2121/aid/{AID}/path` — the local gateway, with no extra port |
+| Remote administration | Let another AID administer this node over an encrypted direct connection |
+| AID URL | `http://127.0.0.1:2121/aid/{AID}/path` — the local gateway, enforcing the same Host check and token policy as the administrative API |
 
 ## Administrative API
 
-It listens on `127.0.0.1:2121` by default. With `api_token` set: local origins need no token by default (they do when `require_local_token = true`), and non-local origins always need `Authorization: Bearer`. An empty token means open access (a deliberate default). Credential export is restricted to local origins, and the `Host` header of local-origin requests is checked to block DNS rebinding. The full set of fields is in [Configuration](/docs/ops/config).
+It listens on `127.0.0.1:2121` by default. With `api_token` set: non-local origins calling the administrative API or the `/aid/` gateway always need `Authorization: Bearer`; local origins need no token by default, and also require one when `require_local_token = true` (the local token is stripped before `/aid/` forwards upstream). An empty token means open access (a deliberate default). Credential export and Wake management are restricted to local loopback; the `Host` header of local-origin requests is checked to block DNS rebinding. The full set of fields is in [Configuration](/docs/ops/config).
 
 ## Two integration modes
 

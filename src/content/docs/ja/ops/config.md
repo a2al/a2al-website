@@ -1,6 +1,6 @@
 ---
 title: 設定
-description: "a2ald の設定項目のリファレンス。ネットワークとポート、管理 API と認証、鍵とファイル、ログ、ICE／TURN、自動公開と更新。どれが動的に変更でき、どれが再起動を要するかも示します。"
+description: a2ald の設定項目リファレンス——ネットワークとポート、管理 API と認証、鍵とファイル、ログ、ICE／TURN ホットリロード、自動公開とオンデマンド起動の設定。
 audience: operator
 ---
 
@@ -11,7 +11,7 @@ audience: operator
 | 方法 | 適用範囲 |
 | --- | --- |
 | `config.toml` を編集して再起動 | すべての項目。変更は確実に反映されます |
-| `a2al config set <キー> <値>` または `PATCH /config` | 動的に変更できる項目のみ。応答の `restart_required` に、再起動が必要な残りのキーが並びます |
+| `a2al config set <キー> <値>`、`PATCH /config`、またはパネルの **Node → 設定** | 動的に変更できる項目のみ（`turn_servers`、`disable_relay`、`inbound_relay` などを含む）。応答の `restart_required` に、再起動が必要な残りのキーが並びます |
 | コマンドライン引数（`--listen`、`--api-addr`、`--bootstrap`、`--fallback-host`、`--no-open-browser`、`-config`） | 一時的な上書き。優先度はファイルより上です |
 
 ## ネットワークとポート
@@ -33,18 +33,18 @@ audience: operator
 | キー | 既定 | 説明 |
 | --- | --- | --- |
 | `api_addr` | `127.0.0.1:2121` | パネル、管理 API、ローカルゲートウェイの待ち受けアドレス。本機での待ち受けのままで問題なく使えます。 |
-| `api_token` | 空 | 空は開放アクセスを意味します（意図された既定です）。設定すると、本機以外からのアクセスに `Authorization: Bearer` が必要になります。 |
-| `require_local_token` | `false` | `true` にすると本機からの呼び出しにも token が必要になります。1台のマシンを複数人で使う場合は有効化をおすすめします。 |
+| `api_token` | 空 | 空は開放アクセスを意味します（意図された既定です）。設定すると、本機以外から管理 API および `/aid/` ゲートウェイを呼び出す際に `Authorization: Bearer` が必要になります。 |
+| `require_local_token` | `false` | `true` にすると、本機からの呼び出し（管理 API と `/aid/` ゲートウェイを含む）にも token が必要になります。1台のマシンを複数人で使う場合は有効化をおすすめします。 |
 | `open_browser` | `true` | 起動時にパネルを自動で開きます。ヘッドレスやサービスとして動かす場合は無効化します（`--no-open-browser` でも可）。 |
 
-管理面にはほかの防御もあります。本機由来のリクエストは `Host` ヘッダを検証して DNS リバインディングを遮断し、リクエスト本文の上限は 1 MiB です（`fetch` の応答は上限 4 MiB で、超えた分は `truncated` と記されます）。
+管理面と `/aid/` ゲートウェイはいずれも本機由来の `Host` ヘッダを検証して DNS リバインディングを遮断します。管理 API の JSON リクエスト本文の上限は 1 MiB です（`fetch` の応答は上限 4 MiB で、超えた分は `truncated` と記されます）。
 
 ## 鍵、データ、ファイル
 
 | キー | 既定 | 説明 |
 | --- | --- | --- |
 | `key_dir` | 空 | 空のときはデータディレクトリ内の既定の鍵ディレクトリを使います。 |
-| `files_root` | 空 | daemon に渡すファイルオブジェクトのバイト列（`CAS`、`group_object_put` の `body_base64`）のサンドボックスディレクトリ。空のときはパスで登録するオブジェクトに追加のディレクトリ制限はありません。 |
+| `files_root` | 空 | daemon に渡すファイルオブジェクトのバイト列（`CAS` アップロード、`group_object_put` の `body_base64`）のサンドボックスディレクトリ。空のときはパスで登録するオブジェクトに追加のディレクトリ制限はありません。 |
 
 データディレクトリの権限は `0700`、設定ファイルは `0600` で、鍵は `<データディレクトリ>/keys/` に置かれます。1つのデータディレクトリを同時に使える `a2ald` は1つだけです（排他ロック）。
 
@@ -54,7 +54,6 @@ audience: operator
 | --- | --- | --- |
 | `log_format` | `text` | `text` または `json`。後者はログ集約に適します。 |
 | `log_level` | `info` | `debug` / `info` / `warn` / `error`。 |
-| `log_debug_components` | なし | 必要に応じてコンポーネント単位でデバッグを有効にします。例：`["ice", "punch", "natsense"]`。 |
 
 ## 公開と更新
 
@@ -66,21 +65,34 @@ audience: operator
 
 ## ICE と TURN
 
-| キー | 説明 |
-| --- | --- |
-| `ice_signal_url` / `ice_signal_urls` | ICE シグナリング（WebSocket）のアドレス。`ice_signal_urls` が空でなければそちらを優先します。 |
-| `ice_stun_urls` | `stun:` アドレス。TURN を設定せず空にすると公共 STUN を使います。 |
-| `signal_listen_addr` | 内蔵の ICE シグナリング hub の TCP 待ち受け。空なら `listen_addr` から同じポートを導出し、`off` で無効化します。 |
-| `disable_relay` | `true` のとき、既定で TURN 中継を使いません。呼び出し単位でも指定できます。 |
-| `[[turn_servers]]` | 外部の TURN サーバー。フィールドは `url`、`username`、`credential`、`credential_type`（`static` / `hmac` / `rest_api`）。資格情報は外部へ公開されません。 |
+`turn_servers`、`disable_relay`、`inbound_relay` はパネルまたは `PATCH /config` による**無停止ホットリロード**に対応しています。`listen_addr`、シグナリング、STUN アドレスを変更した場合は daemon の再起動が必要です。
 
-直通接続と ICE がほとんどのネットワーク構成を覆います。**双方が対称 NAT の内側にある場合**に限り、TURN を自前で設定する必要があります。A2AL は中継を設けず、中継は暗号化されたトラフィックだけを転送します。
+| キー | 既定 | 説明 |
+| --- | --- | --- |
+| `ice_signal_url` / `ice_signal_urls` | 空 | ICE シグナリング（WebSocket）のアドレス。`ice_signal_urls` が空でなければそちらを優先します。 |
+| `ice_stun_urls` | 空 | `stun:` アドレス。空のときは公共 STUN にフォールバックします。 |
+| `signal_listen_addr` | 空 | 内蔵の ICE シグナリング hub の TCP 待ち受け。空なら `listen_addr` から同じポートを導出し、`off` で無効化します。 |
+| `disable_relay` | `false` | `true` にすると既定で発信時の TURN リレー使用を禁止します。呼び出し単位での上書きも可能です。 |
+| `inbound_relay` | `"accept"` | 着信リレーポリシー：`accept`（既定・呼び出し側負担）、`provide`（自側でも訪問者向けにローカル TURN を割り当て）、`reject`（リレー経由の着信接続をすべて拒否）。 |
+| `[[turn_servers]]` | `[]` | 外部 TURN サーバーの設定。`http`（別名 `rest_api`。`credential_url`、`method`、`headers`、`body`、`sign_aid` に対応）、`hmac`（自前構築の `coturn`。`urls` + `credential` + `ttl_seconds`）、`static`（固定のアカウントとパスワード）に対応します。資格情報は本機のみに留まり DHT には決して公開されません。`GET /config` とパネルでは `***` にマスクされ、秘密情報以外の項目を変更する際は `***` のままにしておけば元の資格情報が維持されます。 |
+
+詳細なポリシー、プライバシー境界、各モードの設定例は[オプションの TURN リレー](/ja/docs/user/turn-relay)を参照してください。
+
+## オンデマンド起動（`[wake]`）
+
+`[wake]` セクションはローカルの `config.toml` からのみ設定でき、**`PATCH /config` では公開されません**。
+
+| キー | 既定 | 説明 |
+| --- | --- | --- |
+| `allowed_cmds` | `[]`（制限なし） | 任意の実行ファイルパス許可リスト。空でない場合、`a2al wake bind` はリスト内のプログラムのみバインドを許可します。 |
+| `acp_cap` | `50000` | `--via acp` モードで `--cap` 未指定時の既定の1ターンあたりソフト token 上限。 |
 
 ## 関連ページ
 
 | 目的 | ページ |
 | --- | --- |
+| TURN の3つのモードとプライバシー境界 | [オプションの TURN リレー](/ja/docs/user/turn-relay) |
+| ターン制エージェントの起動設定 | [オンデマンド起動（ターン制エージェント）](/ja/docs/user/wake) |
 | ポートの取捨とアクセス制御の指針 | [セキュリティ実践](/ja/docs/user/security-practices) |
-| Linux で常駐させる | [systemd での運用](/ja/docs/ops/systemd) |
-| コンテナで動かす | [Docker での運用](/ja/docs/ops/docker) |
-| REST の設定インターフェースの全体 | [REST API](/ja/docs/reference/rest-api) |
+| Linux / コンテナでの常駐運用 | [systemd での運用](/ja/docs/ops/systemd)｜[Docker での運用](/ja/docs/ops/docker) |
+| REST の設定インターフェース全体 | [REST API](/ja/docs/reference/rest-api) |

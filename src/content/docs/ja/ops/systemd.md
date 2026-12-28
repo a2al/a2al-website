@@ -63,7 +63,7 @@ Wants=network-online.target
 [Service]
 User=a2al
 Group=a2al
-ExecStart=/opt/a2al/bin/a2ald -data-dir /opt/a2al/data
+ExecStart=/opt/a2al/bin/a2ald --data-dir /opt/a2al/data
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=10
@@ -132,7 +132,7 @@ sudo firewall-cmd --reload
 
 ## 設定
 
-動作中のサービスを横で編集しないでください。停止し、編集し、起動します。
+設定を変更する前にサービスを停止し、編集が終わってから再起動してください。
 
 ```bash
 # システム単位

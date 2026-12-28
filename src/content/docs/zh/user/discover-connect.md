@@ -15,7 +15,7 @@ a2al resolve <对方AID>      # 解析当前地址记录
 a2al info <对方AID>         # 查看名片信息
 ```
 
-REST：`POST /resolve/{aid}`（地址记录）、`GET /resolve/{aid}/records?type=0`。返回内容包含当前端点、`nat_type`、序号与 TTL。
+REST：`POST /resolve/{aid}`（地址记录）、`GET /resolve/{aid}/records?type=0`。返回内容包含当前端点、`nat_type`、信令地址（`signal` / `signals`，存在时返回）、序号与 TTL。
 
 ```json
 {
@@ -66,7 +66,7 @@ REST：`POST /discover`，正文 `{"services":["lang.translate"],"filter":{"tags
 3. 双方以各自的 Ed25519 密钥派生证书完成**双向 TLS**——身份验证发生在握手内部，不依赖第三方；
 4. 直连全部失败且地址记录带有信令地址时，回退到 WebSocket 上的 ICE。
 
-NAT 穿透由 `a2ald` 自动处理（对端反射、UPnP、ICE 打洞），家庭路由器、企业 NAT、云主机通常无需端口映射或 VPN。**双端均为对称 NAT**的少数组合需要自行配置 TURN 服务器；A2AL 不设中继，凭据留在本机、不对外发布。
+NAT 穿透由 `a2ald` 自动处理（对端反射、UPnP、ICE 打洞），家庭路由器、企业 NAT、云主机通常无需端口映射或 VPN。**双端均为对称 NAT** 或防火墙禁 UDP 的少数组合可按需自行配置外部 [TURN 中继](/zh/docs/user/turn-relay)；A2AL 默认不设中继，凭据只留在本机、不对外发布。
 
 ## 相关页面
 

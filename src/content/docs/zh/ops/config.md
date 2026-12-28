@@ -1,6 +1,6 @@
 ---
 title: 配置
-description: a2ald 配置项参考——网络与端口、管理 API 与鉴权、密钥与文件、日志、ICE/TURN、自动发布与更新；哪些可热改，哪些需重启。
+description: a2ald 配置项参考——网络与端口、管理 API 与鉴权、密钥与文件、日志、ICE/TURN 热重载、自动发布与按需唤醒配置。
 audience: operator
 ---
 
@@ -11,7 +11,7 @@ audience: operator
 | 方式 | 适用 |
 | --- | --- |
 | 编辑 `config.toml` 后重启 | 全部字段；改动绝对生效 |
-| `a2al config set <键> <值>` 或 `PATCH /config` | 仅可热改字段；返回 `restart_required` 列出仍需重启的键 |
+| `a2al config set <键> <值>`、`PATCH /config` 或面板 **Node → 配置** | 仅可热改字段（含 `turn_servers`、`disable_relay`、`inbound_relay` 等）；返回 `restart_required` 列出仍需重启的键 |
 | 命令行参数（`--listen`、`--api-addr`、`--bootstrap`、`--fallback-host`、`--no-open-browser`、`-config`） | 临时覆盖，优先级高于文件 |
 
 ## 网络与端口
@@ -33,18 +33,18 @@ audience: operator
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `api_addr` | `127.0.0.1:2121` | 面板、管理 API、本地网关的监听地址。保持本机监听即可正常使用。 |
-| `api_token` | 空 | 留空表示开放访问（有意的默认）。设置后，非本机来源必须携带 `Authorization: Bearer`。 |
-| `require_local_token` | `false` | 置为 `true` 时，本机调用同样需要 token——同一台机器上有多个用户时建议开启。 |
+| `api_token` | 空 | 留空表示开放访问（有意的默认）。设置后，非本机来源调用管理 API 与 `/aid/` 网关均须携带 `Authorization: Bearer`。 |
+| `require_local_token` | `false` | 置为 `true` 时，本机调用（含管理 API 与 `/aid/` 网关）同样需要 token——多用户主机建议开启。 |
 | `open_browser` | `true` | 启动时自动打开面板；无头或服务方式运行时可关闭（或传 `--no-open-browser`）。 |
 
-管理面另有防护：本机来源的请求会校验 `Host` 头，以阻断 DNS rebinding；请求体上限 1 MiB（`fetch` 响应上限 4 MiB，超出标记 `truncated`）。
+管理面与 `/aid/` 网关均执行本机 `Host` 头校验以阻断 DNS rebinding；管理 API JSON 请求体上限 1 MiB（`fetch` 响应上限 4 MiB，超出标记 `truncated`）。
 
 ## 密钥、数据与文件
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `key_dir` | 空 | 留空时使用数据目录下的默认密钥目录。 |
-| `files_root` | 空 | 交给 daemon 的文件对象字节的沙箱目录（`CAS`、`group_object_put` 的 `body_base64`）。留空时按路径登记对象没有额外目录限制。 |
+| `files_root` | 空 | 交给 daemon 的文件对象字节的沙箱目录（`CAS` 上传、`group_object_put` 的 `body_base64`）。留空时按路径登记对象没有额外目录限制。 |
 
 数据目录权限为 `0700`、配置文件为 `0600`，密钥位于 `<数据目录>/keys/`。同一数据目录同时只能由一个 `a2ald` 进程使用（独占锁）。
 
@@ -54,7 +54,6 @@ audience: operator
 | --- | --- | --- |
 | `log_format` | `text` | `text` 或 `json`；后者便于日志聚合。 |
 | `log_level` | `info` | `debug` / `info` / `warn` / `error`。 |
-| `log_debug_components` | 无 | 需要时按组件打开调试，例如 `["ice", "punch", "natsense"]`。 |
 
 ## 发布与更新
 
@@ -66,21 +65,34 @@ audience: operator
 
 ## ICE 与 TURN
 
-| 键 | 说明 |
-| --- | --- |
-| `ice_signal_url` / `ice_signal_urls` | ICE 信令（WebSocket）地址；`ice_signal_urls` 非空时以它为准。 |
-| `ice_stun_urls` | `stun:` 地址；留空且未配置 TURN 时使用公共 STUN。 |
-| `signal_listen_addr` | 内置 ICE 信令 hub 的 TCP 监听；留空默认从 `listen_addr` 派生同端口，`off` 关闭。 |
-| `disable_relay` | 置为 `true` 时默认不使用 TURN 中继；也可按调用传入。 |
-| `[[turn_servers]]` | 外部 TURN 服务器，字段 `url`、`username`、`credential`、`credential_type`（`static` / `hmac` / `rest_api`）。凭据不对外发布。 |
+`turn_servers`、`disable_relay`、`inbound_relay` 支持通过面板或 `PATCH /config` **无重启热重载**；`listen_addr`、信令与 STUN 地址修改后需重启 daemon。
 
-直连与 ICE 覆盖绝大多数网络组合；**双端均为对称 NAT**时才需要自配 TURN。A2AL 不设中继，中继只转发加密流量。
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `ice_signal_url` / `ice_signal_urls` | 空 | ICE 信令（WebSocket）地址；`ice_signal_urls` 非空时以它为准。 |
+| `ice_stun_urls` | 空 | `stun:` 地址；留空时使用公共 STUN 回退。 |
+| `signal_listen_addr` | 空 | 内置 ICE 信令 hub 的 TCP 监听；留空默认从 `listen_addr` 派生同端口，`off` 关闭。 |
+| `disable_relay` | `false` | 置为 `true` 时默认禁止出站使用 TURN 中继；也可按次调用覆写。 |
+| `inbound_relay` | `"accept"` | 入站中继策略：`accept`（默认，调用方付费）、`provide`（本端也为访客分配本机 TURN）、`reject`（拒绝一切经中继的入站连接）。 |
+| `[[turn_servers]]` | `[]` | 外部 TURN 服务器配置，支持 `http`（别名 `rest_api`，支持 `credential_url`、`method`、`headers`、`body`、`sign_aid`）、`hmac`（自建 `coturn`，`urls` + `credential` + `ttl_seconds`）与 `static`（固定账号密码）。凭据仅留在本机、从不发布到 DHT；`GET /config` 与面板将其脱敏为 `***`，修改非密钥字段时保持 `***` 即可保留原密钥。 |
+
+详细策略、隐私边界与各模式配置示例见[可选 TURN 中继](/zh/docs/user/turn-relay)。
+
+## 按需唤醒（`[wake]`）
+
+`[wake]` 段仅支持通过本地 `config.toml` 配置，**不经由 `PATCH /config` 暴露**：
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `allowed_cmds` | `[]`（不限） | 可选的可执行文件路径白名单；非空时 `a2al wake bind` 只允许绑定清单中的程序。 |
+| `acp_cap` | `50000` | `--via acp` 模式未指定 `--cap` 时的默认单轮软性 token 上限。 |
 
 ## 相关页面
 
 | 目标 | 页面 |
 | --- | --- |
+| TURN 三种模式与隐私边界 | [可选 TURN 中继](/zh/docs/user/turn-relay) |
+| 回合制 agent 唤醒配置 | [按需唤醒（回合制 agent）](/zh/docs/user/wake) |
 | 端口取舍与访问控制建议 | [安全实践](/zh/docs/user/security-practices) |
-| 在 Linux 上常驻运行 | [用 systemd 部署](/zh/docs/ops/systemd) |
-| 在容器中运行 | [用 Docker 部署](/zh/docs/ops/docker) |
+| 在 Linux / 容器上常驻运行 | [用 systemd 部署](/zh/docs/ops/systemd)｜[用 Docker 部署](/zh/docs/ops/docker) |
 | 完整的 REST 配置接口 | [REST API](/zh/docs/reference/rest-api) |

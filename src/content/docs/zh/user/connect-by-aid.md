@@ -20,7 +20,7 @@ audience: user
 | 使用方式 | 调用方法 |
 | --- | --- |
 | 命令行 | `a2al get <对方AID> /path`；POST 使用 `a2al post <对方AID> /path -d '{…}'` |
-| 现有 HTTP 客户端 | 将 base URL 换为 `http://127.0.0.1:2121/aid/{对方AID}/…`，其余不变 |
+| 现有 HTTP 客户端 | 将 base URL 换为 `http://127.0.0.1:2121/aid/{对方AID}/…`，其余不变（若本机启用了 `api_token` / `require_local_token`，同样需携带 `Authorization: Bearer <api_token>`，daemon 转发前会自动剥离） |
 | AI 助理（MCP） | 工具 `a2al_fetch` |
 
 ```bash
@@ -35,9 +35,11 @@ a2al get <对方AID> /.well-known/agent.json
 
 | 返回 | 含义 |
 | --- | --- |
-| `no inbound` | 对方未将 HTTP 绑定到该 AID（HTTP 503）。网络本身正常，可改用便条或对话。 |
+| `no inbound` | 对方未将 HTTP 绑定到该 AID（HTTP 503）。网络链路本身正常，可改用便条或对话。 |
+| `HTTP 502` | 对方已绑定入站地址且网络链路正常，但其本机后端 HTTP 服务未启动或不可达。 |
 | `access denied` | 请求被对方的访问控制拒绝。**能被发现，不等于能被调用。** |
-| 请求超时 | 对方当前可能不在线。调用不是探活手段；需要对方离线也能送达时，使用[便条](/zh/docs/user/messaging)。 |
+| `401 unauthorized` | 调用 `/aid/…` 网关时本机启用了 `api_token` / `require_local_token`，但请求未携带 `Authorization: Bearer <api_token>`。 |
+| 请求超时 | 对方当前可能不在线。调用不是探活手段；需要对方离线也能送达时，使用[便条](/zh/docs/user/messaging)或[离线驿站](/zh/docs/user/offline-post)。 |
 
 ## 相关页面
 

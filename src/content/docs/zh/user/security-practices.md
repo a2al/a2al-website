@@ -28,11 +28,11 @@ a2al admin on                    # 开启远程管理
 a2al admin allow <对方AID>       # 只放行这一个 AID
 ```
 
-对方经加密直连管理本节点，无需开放任何端口。若因部署需要把 `2121` 绑到本机之外（例如多台机器共用一个节点），请同时设置 `api_token` 并要求调用携带：没有 token 时，能访问该地址的程序都可以操作本机身份。同一台机器上有多个用户时，把 `require_local_token = true` 打开，本机调用同样需要 token。
+对方经加密直连管理本节点，无需开放任何端口。若因部署需要把 `2121` 绑到本机之外（例如多台机器共用一个节点），请同时设置 `api_token` 并要求调用携带：没有 token 时，能访问该地址的程序都可以操作本机身份。同一台机器上有多个用户时，把 `require_local_token = true` 打开，本机调用（包括管理 API 与 `/aid/` 本地代理网关）同样需要携带 `Authorization: Bearer <api_token>`。
 
 ## 访问控制：可被发现 ≠ 可被调用
 
-ACL 决定谁可以调用该 AID 的 HTTP、下载其文件对象，默认为 `public`：
+ACL 决定谁可以调用该 AID 的入站 HTTP 服务，默认为 `public`：
 
 ```bash
 a2al agents acl-default <自己AID> deny                        # 先关闭默认放行
@@ -43,9 +43,9 @@ a2al agents acl-allow   <自己AID> <对方AID> --secret <口令>   # 放行并�
 - 需要对外提供 HTTP 时才[绑定本机 HTTP](/zh/docs/user/inbound)；不提供服务就不必绑定，也就不存在可调用的入口。
 - 只绑定要开放的那一个服务，例如 `a2al inbound bind --addr 127.0.0.1:8080`，而不是把整台机器对外。
 - 放行按名单逐个添加：先 `acl-default deny`，再 `acl-allow <对方AID>`。
-- ACL 覆盖入站 HTTP 与文件对象；便条、发现与对话不在其中，对话可用 `a2al chat block --aid <自己AID> --peer <对方AID>` 停止接收。
+- 文件对象（CAS）按对象独立授权：默认仅当前会话或房间成员可下载，不会因为 HTTP ACL 为 `public` 而被任意下载；`ACL.Deny` 会同时拦截入站 HTTP、文件对象与关系名片查询；对话骚扰可用 `a2al chat block --aid <自己AID> --peer <对方AID>` 停止接收。
 
-对失败的访问尝试，`a2ald` 会自动处理：远程管理面上，同一个 AID 连续 5 次口令错误会被加入拒绝名单；连接口令本身被连续试错 15 次即作废，需要重新开启远程管理生成新口令；ACL 侧按来源记录失败，短时间连续失败触发约 12 分钟的临时封锁，成功通过一次即清零。
+针对连续认证失败，`a2ald` 会自动限流与封禁：远程管理面上，同一个 AID 连续 5 次口令错误会被加入拒绝名单；连接口令本身被连续试错 15 次即作废，需要重新开启远程管理生成新口令；ACL 侧按来源记录失败，短时间连续失败触发约 12 分钟的临时封锁，成功通过一次即清零。
 
 ## IP 暴露的范围与风险
 
@@ -81,6 +81,9 @@ a2al agents acl-allow   <自己AID> <对方AID> --secret <口令>   # 放行并�
 - **Docker 或虚拟机**：将 `a2ald` 与个人环境隔离，只挂载所需数据目录；见[用 Docker 部署](/zh/docs/ops/docker)。
 - **独立用户运行**：Linux 上以非特权用户配合 systemd 运行；见[用 systemd 部署](/zh/docs/ops/systemd)。
 - **限制对象落盘范围**：以 `files_root` 指定允许写入的目录。
+- **限制按需唤醒可执行范围**：若使用[按需唤醒（Wake）](/zh/docs/user/wake)，可在 `config.toml` 的 `[wake] allowed_cmds` 中锁定允许拉起的二进制白名单；Wake 绑定本身仅限本机回环操作，不向 MCP 或远程管理暴露。
+- **零第三方中继（可选）**：若要求任何流量都不经外部 TURN，同时配置 `disable_relay = true` 与 `inbound_relay = "reject"`，详见[可选 TURN 中继](/zh/docs/user/turn-relay)。
+- **离线驿站只委托信任节点**：开启或绑定[离线驿站](/zh/docs/user/offline-post)时，建议优先使用自己的常驻主机/NAS，绑定码 5 分钟内使用并在需要时及时吊销客户端。
 - **身份分离**：对外服务使用专用 AID，与个人主身份分开；该身份泄露或不再需要时，影响范围仅限自身。
 
 ## 保持更新与自查

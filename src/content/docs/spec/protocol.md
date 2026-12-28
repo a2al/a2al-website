@@ -129,19 +129,19 @@ Bootstrap nodes are public nodes used to join the network on first start. Once j
 
 ### Direct connection (primary path)
 
-`ConnectFromRecord` dials every `Endpoints` entry in the target endpoint record concurrently, and the first QUIC handshake to succeed wins. Each side authenticates with a certificate derived from its Ed25519 key, so authentication happens inside **mutual TLS** — no CA, domain name, or certificate distribution is involved. Wildcard listeners are dual-stack by default, and IPv6 candidates are preferred when present.
+`ConnectFromRecord` dials every `Endpoints` entry in the target endpoint record concurrently, and the first QUIC handshake to succeed wins. Each side authenticates with a certificate derived from its Ed25519 key to complete **mutual TLS**, and the server always verifies the delegation extension's signature, validity window, and bound delegated AID during handshake and peer-identity extraction — identity verification happens inside the handshake, with no CA, domain name, or certificate distribution involved. Wildcard listeners are dual-stack by default, and IPv6 candidates are preferred when present.
 
 ### ICE (fallback path)
 
-When every direct attempt fails and the record carries a signaling address, both sides connect to the signaling service under a room ID derived deterministically from the two AIDs, exchange ICE candidates over WebSocket trickle, establish a point-to-point UDP path, and run QUIC on top of it. Optional external TURN can supply relay candidates at this stage; **A2AL runs no relays**, and credentials stay local and are never published to the DHT.
+When every direct attempt fails and the record carries a signaling address, both sides connect to the signaling service under a room ID derived deterministically from the two AIDs, exchange ICE candidates over WebSocket trickle, establish a point-to-point UDP path, and run QUIC on top of it. Optional external TURN can supply relay candidates at this stage; **A2AL runs no relays by default**, credentials stay local and are never published to the DHT, and a relay forwards only QUIC mTLS 1.3 encrypted packets.
 
 ### agent-route framing
 
-After the TLS handshake, the client sends **`a2r2` + the 21-byte target AID** (a 4-byte magic followed by the address), then performs one short control exchange; data flows on subsequent streams. This lets several AIDs that share one QUIC listener be addressed individually. Inbound still accepts the older `a2r1` (the 25-byte frame only).
+After the TLS handshake, the client sends **`a2r2` + the 21-byte target AID** (a 4-byte magic followed by the address), then performs one short control exchange (optionally negotiating bidirectional control-channel stream capability to reuse an active outbound connection for reverse allowlisted protocol message streams, without ever exposing local service forwarding); data flows on subsequent streams. This lets several AIDs that share one QUIC listener be addressed individually. Inbound still accepts the older `a2r1` (the 25-byte frame only).
 
 ## Application-layer boundary
 
-The protocol handles addressing and connections only. The following belong to the daemon (`a2ald`) rather than the protocol: notes, chats, rooms, file objects, and **access control** — ACLs apply only to a given AID's inbound HTTP and object downloads, not to the DHT, notes, or chat envelopes.
+The protocol handles addressing and connections only. The following belong to the daemon (`a2ald`) rather than the protocol layer: notes, chats, rooms, file objects with scoped authorization (chat/room members by default, or explicit `/public` / `/relations`), relation Agent Cards (`card.get`), Offline Post blind custody, Wake, and **access control** — ACLs apply to a given AID's inbound HTTP (`ACL.Deny` also blocks objects and relation Agent Cards), not to the DHT, notes, or chat envelopes.
 
 ## Requesting an address version
 

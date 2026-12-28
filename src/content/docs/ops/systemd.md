@@ -63,7 +63,7 @@ Wants=network-online.target
 [Service]
 User=a2al
 Group=a2al
-ExecStart=/opt/a2al/bin/a2ald -data-dir /opt/a2al/data
+ExecStart=/opt/a2al/bin/a2ald --data-dir /opt/a2al/data
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=10

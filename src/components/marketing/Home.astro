@@ -14,22 +14,25 @@ const d = (path: string) => docsPath(locale, path)
 ---
 
 <!-- 1. Hero 场景主画卷 -->
-<section class="relative pt-24 pb-28 px-6 overflow-hidden">
+<section class="relative pt-20 md:pt-24 pb-20 md:pb-24 px-6 overflow-hidden">
   <!-- 背景径向渐变景深 -->
   <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[550px] bg-accent/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
   
   <div class="max-w-6xl mx-auto">
     <!-- Eyebrow -->
-    <div class="flex justify-center mb-8">
+    <div class="flex justify-center mb-6">
       <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-accent/30 bg-accent/5 text-accent text-xs font-mono font-medium tracking-wide">
-        <span class="w-2 h-2 rounded-full bg-accent animate-ping"></span>
+        <span class="relative flex h-2 w-2 shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+        </span>
         {tr.home.heroEyebrow}
       </div>
     </div>
 
     <!-- 主张 Headline -->
-    <div class="text-center max-w-4xl mx-auto mb-14">
-      <h1 class="hero-title text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-white mb-6 leading-[1.15]">
+    <div class="text-center max-w-4xl mx-auto mb-10">
+      <h1 class="hero-title text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-white mb-5 leading-[1.15]">
         {tr.home.heroTitleLine1}<br />
         <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent via-white to-text-secondary">
           {tr.home.heroTitleLine2}
@@ -40,7 +43,7 @@ const d = (path: string) => docsPath(locale, path)
       </p>
 
       <!-- 双行动 CTA -->
-      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
         <a
           href={p('/quickstart')}
           class="w-full sm:w-auto px-8 py-4 bg-accent text-background font-semibold rounded-lg hover:bg-opacity-90 transition-all duration-200 shadow-[0_0_25px_rgba(0,212,170,0.35)] hover:shadow-[0_0_35px_rgba(0,212,170,0.5)] text-center text-base"
@@ -64,20 +67,20 @@ const d = (path: string) => docsPath(locale, path)
 
     <!-- 生产级拟物终端实证 -->
     <div class="max-w-3xl mx-auto rounded-xl overflow-hidden font-mono text-xs sm:text-sm border border-border/80 bg-[#080d0c] shadow-[0_20px_50px_rgba(0,0,0,0.6),0_0_40px_rgba(0,212,170,0.08)] transition-all duration-300 hover:border-accent/40 hover:shadow-[0_25px_60px_rgba(0,0,0,0.7),0_0_50px_rgba(0,212,170,0.12)]">
-      <div class="bg-[#111916] px-4 py-3 border-b border-border flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-[#ff5f56]"></span>
-          <span class="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
-          <span class="w-3 h-3 rounded-full bg-[#27c93f]"></span>
-          <span class="ml-2 text-text-secondary/60 text-xs">{tr.home.terminalTitle}</span>
+      <div class="bg-[#111916] px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-3 h-3 rounded-full bg-[#ff5f56] shrink-0"></span>
+          <span class="w-3 h-3 rounded-full bg-[#ffbd2e] shrink-0"></span>
+          <span class="w-3 h-3 rounded-full bg-[#27c93f] shrink-0"></span>
+          <span class="ml-2 text-text-secondary/75 text-xs truncate">{tr.home.terminalTitle}</span>
         </div>
-        <span class="text-text-secondary/60 text-xs flex items-center gap-1.5 font-sans">
+        <span class="text-text-secondary/75 text-xs flex items-center gap-1.5 font-sans shrink-0 whitespace-nowrap">
           <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span> Connected
         </span>
       </div>
 
-      <div class="p-5 sm:p-6 space-y-4 text-text-secondary leading-relaxed overflow-x-auto">
-        <div class="text-text-secondary/50 font-sans text-xs">{tr.home.terminalStep1Comment}</div>
+      <div class="p-5 sm:p-6 space-y-3.5 text-text-secondary leading-relaxed overflow-x-auto">
+        <div class="text-text-secondary/70 font-sans text-xs">{tr.home.terminalStep1Comment}</div>
         <div class="flex items-center gap-2 text-white">
           <span class="text-accent font-bold select-none">$</span>
           <span>{tr.home.terminalStep1Cmd}</span>
@@ -85,16 +88,16 @@ const d = (path: string) => docsPath(locale, path)
         <div class="text-text-secondary pl-4 space-y-1">
           <!-- 示例 AID 必须与 terminalStep2Cmd 里的一致，且是合法的 42 位（大小写是校验位） -->
           <div>{tr.home.terminalStep1Out1} <span class="text-accent font-semibold inline-block px-1.5 py-0.5 rounded bg-accent/10 border border-accent/20">A06aE78750B7f0a5975a9f455C98087902a4Ab15ca</span></div>
-          <div class="text-text-secondary/80">{tr.home.terminalStep1Out2}</div>
+          <div class="text-text-secondary/85">{tr.home.terminalStep1Out2}</div>
         </div>
 
-        <div class="text-text-secondary/50 pt-2 font-sans text-xs">{tr.home.terminalStep2Comment}</div>
+        <div class="text-text-secondary/70 pt-1.5 font-sans text-xs">{tr.home.terminalStep2Comment}</div>
         <div class="flex items-center gap-2 text-white">
           <span class="text-accent font-bold select-none">$</span>
           <span class="break-all">{tr.home.terminalStep2Cmd}</span>
         </div>
 
-        <div class="text-text-secondary/50 pt-2 font-sans text-xs">{tr.home.terminalStep3Comment}</div>
+        <div class="text-text-secondary/70 pt-1.5 font-sans text-xs">{tr.home.terminalStep3Comment}</div>
         <div class="bg-surface/90 border border-accent/25 rounded-lg p-3.5 text-white pl-4 space-y-1.5 shadow-inner font-mono">
           <div class="text-accent font-semibold flex items-center justify-between text-xs">
             <span>{tr.home.terminalStep3RemoteName}</span>
@@ -147,10 +150,10 @@ const d = (path: string) => docsPath(locale, path)
 <!-- 2. 范式对比（Paradigm Shift） -->
 <section id="contrast" class="py-24 px-6 border-t border-border/50 relative">
   <div class="max-w-6xl mx-auto">
-    <div class="text-center max-w-2xl mx-auto mb-16">
+    <div class="text-center max-w-3xl mx-auto mb-14">
       <span class="text-accent text-xs font-bold tracking-widest uppercase mb-2 block">{tr.home.contrastEyebrow}</span>
       <h2 class="display-heading text-3xl md:text-4xl font-bold text-white mb-4 text-balance">{tr.home.contrastTitle}</h2>
-      <p class="text-text-secondary text-sm md:text-base leading-relaxed">{tr.home.contrastLead}</p>
+      <p class="text-text-secondary text-sm md:text-base leading-relaxed max-w-2xl mx-auto">{tr.home.contrastLead}</p>
     </div>
 
     <div class="grid md:grid-cols-2 gap-8 items-stretch">
@@ -176,7 +179,7 @@ const d = (path: string) => docsPath(locale, path)
             <div class="flex items-center gap-2 text-accent text-lg font-bold uppercase">
               <span class="w-2 h-2 rounded-full bg-accent shadow-[0_0_8px_#00d4aa] shrink-0"></span> {tr.home.contrastCard1GainTitle}
             </div>
-            <span class="ml-auto text-xs text-text-secondary/60 font-mono tracking-wider">{tr.home.contrastCard1Tag}</span>
+            <span class="ml-auto text-xs text-text-secondary/75 font-mono">{tr.home.contrastCard1Tag}</span>
           </div>
           <p class="text-sm text-white font-medium leading-relaxed">{tr.home.contrastCard1GainBody}</p>
         </div>
@@ -204,7 +207,7 @@ const d = (path: string) => docsPath(locale, path)
             <div class="flex items-center gap-2 text-accent text-lg font-bold uppercase">
               <span class="w-2 h-2 rounded-full bg-accent shadow-[0_0_8px_#00d4aa] shrink-0"></span> {tr.home.contrastCard2GainTitle}
             </div>
-            <span class="ml-auto text-xs text-text-secondary/60 font-mono tracking-wider">{tr.home.contrastCard2Tag}</span>
+            <span class="ml-auto text-xs text-text-secondary/75 font-mono">{tr.home.contrastCard2Tag}</span>
           </div>
           <p class="text-sm text-white font-medium leading-relaxed">{tr.home.contrastCard2GainBody}</p>
         </div>
@@ -216,10 +219,10 @@ const d = (path: string) => docsPath(locale, path)
 <!-- 3. 技术架构（Protocol Stack） -->
 <section id="ecology" class="py-24 px-6 border-t border-border/50 bg-[#0c1311] relative">
   <div class="max-w-5xl mx-auto">
-    <div class="text-center max-w-2xl mx-auto mb-16">
+    <div class="text-center max-w-3xl mx-auto mb-14">
       <span class="text-accent text-xs font-bold tracking-widest uppercase mb-2 block">{tr.home.archEyebrow}</span>
       <h2 class="display-heading text-3xl md:text-4xl font-bold text-white mb-4 text-balance">{tr.home.archTitle}</h2>
-      <p class="text-text-secondary text-sm md:text-base leading-relaxed">{tr.home.archLead}</p>
+      <p class="text-text-secondary text-sm md:text-base leading-relaxed max-w-2xl mx-auto">{tr.home.archLead}</p>
     </div>
 
     <!-- 三层架构胶囊 -->
@@ -228,7 +231,7 @@ const d = (path: string) => docsPath(locale, path)
         <div class:list={[
           'p-7 rounded-xl border relative transition-all duration-300 flex flex-col justify-between',
           layer.current
-            ? 'border-2 border-accent bg-surface shadow-[0_0_35px_rgba(0,212,170,0.18)] scale-[1.02]'
+            ? 'border-2 border-accent bg-surface shadow-[0_0_35px_rgba(0,212,170,0.18)]'
             : 'border-border/80 bg-surface/40 hover:bg-surface/70'
         ]}>
           <div>
@@ -237,12 +240,12 @@ const d = (path: string) => docsPath(locale, path)
                 You Are Here
               </div>
             )}
-            <div class:list={['text-xs font-mono mb-3 tracking-wide', layer.current ? 'text-accent font-semibold' : 'text-text-secondary/60']}>
+            <div class:list={['text-xs font-mono mb-3 tracking-wide', layer.current ? 'text-accent font-semibold' : 'text-text-secondary/70']}>
               {layer.num}
             </div>
             <h4 class="text-lg font-bold text-white mb-3">{layer.name}</h4>
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed mt-2">{layer.desc}</p>
+          <p class="text-sm text-text-secondary leading-relaxed mt-2">{layer.desc}</p>
         </div>
       ))}
     </div>
@@ -255,11 +258,11 @@ const d = (path: string) => docsPath(locale, path)
 </section>
 
 <!-- 4. 快速开始收束（Quick Start） -->
-<section id="quickstart" class="py-24 px-6 border-t border-border/50 relative">
+<section id="quickstart" class="pt-24 pb-16 px-6 border-t border-border/50 relative">
   <div class="max-w-4xl mx-auto text-center">
     <span class="text-accent text-xs font-bold tracking-widest uppercase mb-3 block">{tr.home.actionEyebrow}</span>
-    <h2 class="display-heading text-3xl md:text-5xl font-bold text-white mb-6 text-balance">{tr.home.actionTitle}</h2>
-    <p class="text-text-secondary text-base mb-10 max-w-xl mx-auto">{tr.home.actionLead}</p>
+    <h2 class="display-heading text-3xl md:text-[2.5rem] font-bold text-white mb-5 text-balance">{tr.home.actionTitle}</h2>
+    <p class="text-text-secondary text-base mb-10 max-w-2xl mx-auto leading-relaxed">{tr.home.actionLead}</p>
 
     <!-- 一行 CLI 快速命令栏 -->
     <div class="max-w-xl mx-auto bg-surface border border-border rounded-lg p-2.5 flex items-center justify-between font-mono text-sm text-white mb-12 shadow-lg">
@@ -302,24 +305,24 @@ const d = (path: string) => docsPath(locale, path)
     </div>
 
     <!-- 技术底线与信任背书 -->
-    <div class="mt-12 text-sm text-text-secondary/80 flex flex-wrap justify-center items-center gap-x-6 gap-y-3">
+    <div class="mt-10 text-sm text-text-secondary/85 flex flex-col sm:flex-row sm:flex-wrap justify-center items-center gap-x-5 gap-y-2.5">
       {tr.home.actionTrustPills.map((pill, idx) => (
         <>
           <span>{pill}</span>
-          {idx < tr.home.actionTrustPills.length - 1 && <span>·</span>}
+          {idx < tr.home.actionTrustPills.length - 1 && <span class="hidden sm:inline text-text-secondary/40" aria-hidden="true">·</span>}
         </>
       ))}
     </div>
 
-    <!-- 尾声收口：核心信条（作为协议注脚压舱石，工业极客质感） -->
-    <div class="mt-20 pt-12 border-t border-border/40 max-w-2xl mx-auto space-y-3">
-      <p class="text-sm sm:text-base text-text-secondary/80 font-normal leading-relaxed">
+    <!-- 尾声收口：核心信条（从容落点，大方但不突兀） -->
+    <div class="mt-16 pt-12 border-t border-border/40 max-w-2xl mx-auto space-y-2.5">
+      <p class="text-base sm:text-lg text-white/80 font-normal leading-relaxed">
         {tr.home.creedLine1}
       </p>
-      <p class="text-sm sm:text-base text-text-secondary/80 font-normal leading-relaxed">
+      <p class="text-base sm:text-lg text-white/80 font-normal leading-relaxed">
         {tr.home.creedLine2}
       </p>
-      <div class="pt-3 text-[11px] tracking-widest text-accent/70 uppercase font-mono">
+      <div class="pt-4 text-xs sm:text-sm tracking-[0.18em] text-accent/90 uppercase font-mono font-medium">
         {tr.home.creedSub}
       </div>
     </div>
