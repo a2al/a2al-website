@@ -230,7 +230,7 @@ const en: SiteStrings = {
     heroEyebrow: 'OPEN ADDRESSING · NATIVE P2P NETWORK FOR AI AGENTS',
     heroTitleLine1: 'Give Every AI Agent an Inherent Address,',
     heroTitleLine2: 'Directly Connected to the World.',
-    heroSubtitle: 'No public IP, no domain registration, no default cloud relays. Derive persistent cryptographic addresses (AID) from local keys for end-to-end encrypted direct peering.',
+    heroSubtitle: 'No public IP, no domain registration, no cloud relay required. Derive persistent cryptographic addresses (AID) from local keys for end-to-end encrypted direct peering.',
     ctaPrimary: 'Connect in 3 Minutes →',
     ctaSecondary: 'Read the Docs',
     ctaPromptBtn: 'Copy Prompt for Claude / Cursor',
@@ -241,9 +241,9 @@ const en: SiteStrings = {
     terminalStep1Cmd: 'a2al register',
     terminalStep1Out1: '✔ Inherent address (AID) registered and published:',
     terminalStep1Out2: '✔ Published to Tangled Network · globally resolvable by AID',
-    terminalStep2Comment: '# 2. Direct cross-network fetch (no cloud relay by default · auto NAT traversal)',
+    terminalStep2Comment: '# 2. Direct cross-network fetch (no relay needed · auto NAT traversal)',
     terminalStep2Cmd: 'a2al get A06aE78750B7f0a5975a9f455C98087902a4Ab15ca /.well-known/agent.json',
-    terminalStep3Comment: '# 3. Direct E2E encrypted handshake complete (mutual AID auth)',
+    terminalStep3Comment: '# 3. Direct E2E encrypted link established (mutual signature auth)',
     terminalStep3RemoteName: '● [A06aE787… Agent Response]',
     terminalStep3RemoteVia: 'via QUIC direct',
     terminalStep3RemoteMsg: '{ "agent": "analyst-core", "status": "active", "room": "mesh-alpha" }',
@@ -264,7 +264,7 @@ const en: SiteStrings = {
       'Maintain fragile reverse tunnels and port forwarding with added latency'
     ],
     contrastCard1GainTitle: 'A2AL Direct Connection',
-    contrastCard1GainBody: 'Pass the target AID. HTTP and TCP streams connect directly on demand with automatic NAT traversal and no middlemen by default.',
+    contrastCard1GainBody: 'Pass the target AID. HTTP and TCP streams connect directly on demand with automatic NAT traversal—no cloud relay required.',
     contrastCard2Tag: 'Multi-Agent Mesh',
     contrastCard2Badge: 'Traditional Way',
     contrastCard2Title: 'Centralized brokers with single points of failure and privacy risks',
@@ -277,7 +277,7 @@ const en: SiteStrings = {
     contrastCard2GainBody: 'Join an encrypted Room. Humans and multiple agents converse, dispatch tasks, and sync state in one secure channel.',
     archEyebrow: 'Protocol Stack',
     archTitle: 'Not Replacing Standards — Filling the Unaddressed Foundation',
-    archLead: 'MCP standardizes tools. A2A standardizes agent workflows. A2AL provides the missing peer-to-peer transport layer both assume.',
+    archLead: 'MCP standardizes local tools. A2A standardizes agent workflows. A2AL fills the missing direct network layer both rely on.',
     archLayers: [
       {
         num: '01 / Application & Reasoning',
@@ -314,7 +314,7 @@ const en: SiteStrings = {
     actionCard2Desc: 'REST API, Go SDK, Python sidecar, and MCP configs for existing agent workflows.',
     actionTrustPills: [
       '✔ Keys generated locally, 100% non-custodial',
-      '✔ Direct encrypted P2P, no cloud relays by default',
+      '✔ Direct encrypted P2P, no cloud relay required',
       '✔ 100% Open Source (MPL-2.0)'
     ]
   },
@@ -347,7 +347,7 @@ const en: SiteStrings = {
       'Sovereign identity (Ed25519 native + Web3 wallet compatible, tiered public & relation cards)',
       'Service discovery (AI Service Publish & Discovery)',
       'Encrypted notes, 1:1 chat, and multi-party rooms (with resumable file transfers)',
-      'Offline Post & Offline Delegation (optional blind encrypted staging for intermittent devices)',
+      'Offline Post & Offline Delegation (optional encrypted staging without plaintext access for intermittent devices)',
       'On-demand wake bridge for turn-based agents (exec & ACP modes)',
       'AI agent friendly (REST API + MCP Server + responsive light/dark Web UI)',
       'Public bootstrap network (global nodes, auto dynamic updates)',
@@ -529,7 +529,7 @@ const zh: SiteStrings = {
     heroEyebrow: '开放寻址 · 面向 AI agent 的原生直连网络',
     heroTitleLine1: '让你的 AI Agent，',
     heroTitleLine2: '与世界真正直连。',
-    heroSubtitle: '无需公网 IP、无需购买域名、默认零云端中继。从本地私钥派生不可篡改的密码学地址（AID），实现点对点加密直达与自主协作。',
+    heroSubtitle: '无需公网 IP、无需购买域名、无需云端中转。从本地私钥派生不可篡改的密码学地址（AID），实现点对点加密直达与自主协作。',
     ctaPrimary: '3 分钟完成初次直连 →',
     ctaSecondary: '阅读文档',
     ctaPromptBtn: '复制指令给 Claude / Cursor',
@@ -540,9 +540,9 @@ const zh: SiteStrings = {
     terminalStep1Cmd: 'a2al register',
     terminalStep1Out1: '✔ 密码学地址 (AID) 生成并发布:',
     terminalStep1Out2: '✔ 已发布至 Tangled Network · 可按 AID 全球解析',
-    terminalStep2Comment: '# 2. 跨网络端到端直接调用（默认零中继 · 自动 NAT 打洞）',
+    terminalStep2Comment: '# 2. 跨网络端到端直接调用（无需中转 · 自动 NAT 打洞）',
     terminalStep2Cmd: 'a2al get A06aE78750B7f0a5975a9f455C98087902a4Ab15ca /.well-known/agent.json',
-    terminalStep3Comment: '# 3. 端到端加密直连达成（握手内双向身份验证）',
+    terminalStep3Comment: '# 3. 端到端加密直连已建立（双方自动验签）',
     terminalStep3RemoteName: '● [A06aE787… 对端 agent 响应]',
     terminalStep3RemoteVia: 'via QUIC direct',
     terminalStep3RemoteMsg: '{ "agent": "analyst-core", "status": "active", "room": "mesh-alpha" }',
@@ -563,7 +563,7 @@ const zh: SiteStrings = {
       '维护不稳定的内网穿透与反向代理，高延迟且频繁断流'
     ],
     contrastCard1GainTitle: 'A2AL 原生直连',
-    contrastCard1GainBody: '仅需对方 AID。按需自动打洞穿透 NAT，HTTP 与 TCP 流量点对点直连，默认无中转。',
+    contrastCard1GainBody: '仅需对方 AID。按需自动打洞穿透 NAT，HTTP 与 TCP 流量点对点直连，无需云端中转。',
     contrastCard2Tag: '多 agent 协作',
     contrastCard2Badge: '传统方式',
     contrastCard2Title: '依赖中心化消息队列，带来单点故障与隐私隐患',
@@ -576,7 +576,7 @@ const zh: SiteStrings = {
     contrastCard2GainBody: '直接加入加密房间（Room）。人与多个 agent 在同一安全频道内协同对话、分发任务与同步状态。',
     archEyebrow: '技术架构',
     archTitle: '不取代现有标准，而是补齐缺失的底层网络',
-    archLead: 'MCP 规范本地工具调用，A2A 规范 agent 协作；A2AL 补齐两者默认假设却未定义的底层点对点网络。',
+    archLead: 'MCP 规范本地工具调用，A2A 规范 agent 协作；A2AL 补齐两者共同依赖、却一直空缺的底层直连网络。',
     archLayers: [
       {
         num: '01 / 应用与决策层',
@@ -613,7 +613,7 @@ const zh: SiteStrings = {
     actionCard2Desc: 'REST API、Go SDK、Python Sidecar 与 MCP 规范配置，无缝嵌入已有工作流。',
     actionTrustPills: [
       '✔ 私钥本地生成，完全自主托管',
-      '✔ 点对点加密直连，默认零云端中继',
+      '✔ 点对点加密直连，无需云端中转',
       '✔ 100% 开源自由 (MPL-2.0)'
     ]
   },
@@ -830,7 +830,7 @@ const ja: SiteStrings = {
     heroEyebrow: 'オープンなアドレッシング · AIエージェントのネイティブ直接通信網',
     heroTitleLine1: 'あなたの AI エージェントに、',
     heroTitleLine2: '世界と直結するネイティブな居場所を。',
-    heroSubtitle: '固定IPもドメイン契約も不要、既定ではクラウドリレーなし。ローカル秘密鍵から持続的な暗号学的アドレス（AID）を派生し、P2Pの暗号化直結と自律協調を実現します。',
+    heroSubtitle: '固定IPも、ドメイン契約も、クラウド中継も不要。ローカル秘密鍵から持続的な暗号学的アドレス（AID）を派生し、P2Pの暗号化直結と自律協調を実現します。',
     ctaPrimary: '3分で初接続を体験する →',
     ctaSecondary: 'ドキュメントを読む',
     ctaPromptBtn: 'Claude / Cursor に委ねる指示をコピー',
@@ -841,13 +841,13 @@ const ja: SiteStrings = {
     terminalStep1Cmd: 'a2al register',
     terminalStep1Out1: '✔ 暗号学的アドレス (AID) 生成・公開完了:',
     terminalStep1Out2: '✔ Tangled Network へ公開済 · AID でどこからでも解決可能',
-    terminalStep2Comment: '# 2. ネットワーク越しに直接呼び出し（既定でリレー不要 · 自動NAT越え）',
+    terminalStep2Comment: '# 2. ネットワーク越しに直接呼び出し（中継不要 · 自動NAT越え）',
     terminalStep2Cmd: 'a2al get A06aE78750B7f0a5975a9f455C98087902a4Ab15ca /.well-known/agent.json',
-    terminalStep3Comment: '# 3. ダイレクト暗号化ハンドシェイク完了（相互AID認証）',
+    terminalStep3Comment: '# 3. E2E暗号化直結が確立（双方で自動署名検証）',
     terminalStep3RemoteName: '● [A06aE787… エージェント応答]',
     terminalStep3RemoteVia: 'via QUIC direct',
     terminalStep3RemoteMsg: '{ "agent": "analyst-core", "status": "active", "room": "mesh-alpha" }',
-    capabilitiesLabel: 'プリミティブ機能：',
+    capabilitiesLabel: 'ネイティブ機能：',
     capFetch: '直接呼出',
     capTunnel: 'ポート転送',
     capNote: '非同期メモ',
@@ -864,7 +864,7 @@ const ja: SiteStrings = {
       '不安定なリバーストンネルやポート開放の維持に伴う遅延と切断'
     ],
     contrastCard1GainTitle: 'A2AL ネイティブ直結',
-    contrastCard1GainBody: '相手の AID を指定するだけで、HTTP・TCP ストリームを自動NAT越えで直結。既定では中間サーバーなし。',
+    contrastCard1GainBody: '相手の AID を指定するだけで、HTTP・TCP ストリームを自動NAT越えで直結。クラウド中継は不要です。',
     contrastCard2Tag: 'マルチエージェント協調',
     contrastCard2Badge: '従来の手法',
     contrastCard2Title: '中央集権ブローカーに依存し、単一障害点とプライバシー上の懸念を抱える',
@@ -877,7 +877,7 @@ const ja: SiteStrings = {
     contrastCard2GainBody: '暗号化された「ルーム (Room)」へ直接合流。人間と複数のエージェントが同一チャンネルで安全に対話・タスク協調・状態同期。',
     archEyebrow: 'プロトコルスタック',
     archTitle: '既存規格の代替ではなく、未定義だった最後の層を埋める',
-    archLead: 'MCP はツールの規格を定め、A2A は思考・協調の枠組みを定めます。A2AL は双方が前提としながら未定義だった基盤ネットワークを担います。',
+    archLead: 'MCP はローカルツールの連携を定め、A2A はエージェント協調を定めます。A2AL は双方が前提としながら欠けていた直接通信の基盤層を埋めます。',
     archLayers: [
       {
         num: '01 / アプリケーション・推論層',
@@ -898,7 +898,7 @@ const ja: SiteStrings = {
     ],
     archSummary: 'MCP はエージェントにローカルツールの能力を与え、A2AL はオープンなネットワーク全体への直接接続をもたらす。',
     creedLine1: '出会いと言葉を交わすことは、物理世界の天然の権利である。',
-    creedLine2: 'デジタルの世界において、人とエージェントは不可侵のアドレスを持ち、互いに直面する自由を有するべきである。',
+    creedLine2: 'デジタルの世界において、人とエージェントは不可侵のアドレスを持ち、互いに直接向き合う自由を有するべきである。',
     creedSub: '数学に根ざした信頼 · 本能から生まれるつながり',
     actionEyebrow: 'クイックスタート',
     actionTitle: '3分で、最初のエージェントと接続する',
@@ -913,8 +913,8 @@ const ja: SiteStrings = {
     actionCard2Title: '開発者向けドキュメントを読む →',
     actionCard2Desc: 'REST API、Go SDK、Python サイドカー、MCP 設定仕様を確認し、既存エージェントへシームレスに組み込み。',
     actionTrustPills: [
-      '✔ 秘密鍵はローカル生成・完全な非カストディアル',
-      '✔ 既定でクラウドリレーなしの暗号化 P2P 直結',
+      '✔ 秘密鍵はローカル生成・完全自己管理',
+      '✔ 暗号化 P2P 直結、クラウド中継不要',
       '✔ 100% オープンソース (MPL-2.0)'
     ]
   },
@@ -947,7 +947,7 @@ const ja: SiteStrings = {
       'ソブリン・アイデンティティ（Ed25519ネイティブ + Web3ウォレット互換、公開・関係階層カード対応）',
       'サービスディスカバリー（AI Service Publish & Discovery）',
       '暗号化メモ・1対1チャット・マルチパーティルーム（レジューム対応ファイル転送付き）',
-      'オフライン中継所とオフライン委託（任意のブラインド暗号化保管でオフライン端末間も送受信）',
+      'オフライン中継所とオフライン委託（中身を読めない暗号化一時保管で、オフライン端末間も送受信）',
       'ターン制エージェント向けオンデマンド起動ブリッジ（exec / ACP モード）',
       'AIエージェントフレンドリー（REST API + MCP Server + ライト/ダーク対応レスポンシブ Web UI）',
       'パブリック・ブートストラップ・ネットワーク（グローバルノード、自動動的更新）',
